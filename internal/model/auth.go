@@ -7,9 +7,10 @@ import (
 )
 
 type User struct {
-	ID        uuid.UUID
-	Email     string
-	CreatedAt time.Time
+	ID             uuid.UUID
+	Email          string
+	HashedPassword string
+	CreatedAt      time.Time
 }
 
 type Session struct {

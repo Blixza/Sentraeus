@@ -2,6 +2,8 @@ package repository
 
 import (
 	"context"
+	"database/sql"
+	"errors"
 	"fmt"
 
 	"github.com/google/uuid"
@@ -20,6 +22,10 @@ type UserRepository interface {
 	FindUserByID(ctx context.Context, id string) (model.User, error)
 	FindUserByEmail(ctx context.Context, email string) (model.User, error)
 }
+
+var (
+	ErrUserNotFound = errors.New("user not found")
+)
 
 type PostgresUserRepository struct {
 	db *pgxpool.Conn
@@ -57,11 +63,14 @@ func (r PostgresUserRepository) FindUserByID(ctx context.Context, id string) (mo
 		_ = tx.Rollback(ctx)
 	}(tx, ctx)
 
-	query := `SELECT id, email, created_at FROM users WHERE id = $1`
+	query := `SELECT id, email, created_at, hashed_password FROM users WHERE id = $1`
 
 	var user model.User
-	err = tx.QueryRow(ctx, query, id).Scan(&user.ID, &user.Email, &user.CreatedAt)
+	err = tx.QueryRow(ctx, query, id).Scan(&user.ID, &user.Email, &user.CreatedAt, &user.HashedPassword)
 	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return model.User{}, ErrUserNotFound
+		}
 		return model.User{}, fmt.Errorf("failed to find user PostgresUserRepository.FindUserByID: %w", err)
 	}
 
@@ -78,10 +87,10 @@ func (r PostgresUserRepository) FindUserByEmail(ctx context.Context, email strin
 		_ = tx.Rollback(ctx)
 	}(tx, ctx)
 
-	query := `SELECT id, email, created_at FROM users WHERE email = $1`
+	query := `SELECT id, email, created_at, hashed_password FROM users WHERE email = $1`
 
 	var user model.User
-	err = tx.QueryRow(ctx, query, email).Scan(&user.ID, &user.Email, &user.CreatedAt)
+	err = tx.QueryRow(ctx, query, email).Scan(&user.ID, &user.Email, &user.CreatedAt, &user.HashedPassword)
 	if err != nil {
 		return model.User{}, fmt.Errorf("failed to find user PostgresUserRepository.FindUserByEmail: %w", err)
 	}
