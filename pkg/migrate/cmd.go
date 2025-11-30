@@ -1,12 +1,13 @@
 package migrate
 
 import (
+	"errors"
 	"flag"
 	"fmt"
 	"net"
 
 	"github.com/golang-migrate/migrate/v4"
-	_ "github.com/golang-migrate/migrate/v4/database/postgres"
+	_ "github.com/golang-migrate/migrate/v4/database/pgx/v5"
 	_ "github.com/golang-migrate/migrate/v4/source/file"
 	"gitlab.crja72.ru/11-go/sentraeus/internal/config"
 )
@@ -19,7 +20,7 @@ const (
 )
 
 func GetDSN(databaseConfig config.DatabaseConfig) string {
-	return fmt.Sprintf("postgres://%s:%s@%s/%s?sslmode=disabled",
+	return fmt.Sprintf("pgx5://%s:%s@%s/%s?sslmode=disable",
 		databaseConfig.User,
 		databaseConfig.Password,
 		net.JoinHostPort(databaseConfig.Host, databaseConfig.Port),
@@ -59,13 +60,31 @@ func Run() {
 
 		switch *command {
 		case commandUp:
-
+			for {
+				err := m.Up()
+				if err != nil {
+					if errors.Is(err, migrate.ErrNoChange) {
+						break
+					}
+					panic(err)
+				}
+			}
+			fmt.Println("Done")
 		case commandDown:
-
+			for {
+				err := m.Down()
+				if err != nil {
+					if errors.Is(err, migrate.ErrNoChange) {
+						break
+					}
+					panic(err)
+				}
+			}
+			fmt.Println("Done")
 		default:
 			panic("command not found")
 		}
+	} else {
+		panic("service not found")
 	}
-
-	panic("service not found")
 }
