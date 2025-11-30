@@ -20,9 +20,8 @@ coverage:
 lint:
   stage: lint
   image: golang:alpine
-  # use golangci-lint
   before_script:
-    - apk add --no-cache bash git
+    - apk add --no-cache bash git curl
     - go mod download
     - curl -sSfL https://raw.githubusercontent.com/golangci/golangci-lint/HEAD/install.sh | sh -s -- -b $(go env GOPATH)/bin v2.6.2
   script:
