@@ -1,8 +1,9 @@
 stages:
   - test
+  - lint
 variables:
   COVERAGE_THRESHOLD: "80"
-test:
+coverage:
   stage: test
   image: golang:alpine
   before_script:
@@ -16,3 +17,13 @@ test:
     paths:
       - coverage.out
     expire_in: 1 week
+lint:
+  stage: lint
+  image: golang:alpine
+  # use golangci-lint
+  before_script:
+    - apk add --no-cache bash git
+    - go mod download
+    - curl -sSfL https://raw.githubusercontent.com/golangci/golangci-lint/HEAD/install.sh | sh -s -- -b $(go env GOPATH)/bin v2.6.2
+  script:
+    - golangci-lint run
