@@ -1,2 +1,5 @@
 .idea
 .env*
+!.env.example
+!.env.*.example
+.out
