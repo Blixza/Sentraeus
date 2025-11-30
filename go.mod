@@ -1,3 +1,3 @@
-module gitlab.crja72.ru/11-go/sentraeus
+module monitoring_service
 
 go 1.25.4
