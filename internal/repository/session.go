@@ -13,99 +13,73 @@ import (
 
 type SessionRepository interface {
 	CreateSession(ctx context.Context, session model.Session) (uuid.UUID, error)
-	FindSessionByID(ctx context.Context, id string) (model.Session, error)
-	DeleteSession(ctx context.Context, id string) error
-	ExtendSession(ctx context.Context, id string, amount time.Time) error
+	GetSessionByToken(ctx context.Context, token string) (model.Session, error)
+	DeleteSession(ctx context.Context, id uuid.UUID) error
+	ExtendSession(ctx context.Context, id uuid.UUID, amount time.Time) error
 }
 
 type PostgresSessionRepository struct {
-	db *pgxpool.Conn
+	db *pgxpool.Pool
 }
 
-func (r PostgresSessionRepository) CreateSession(ctx context.Context, session model.Session) (uuid.UUID, error) {
-	tx, err := r.db.Begin(ctx)
-	if err != nil {
-		return uuid.Nil, fmt.Errorf("failed to create session PostgresSessionRepository.CreateSession: %w", err)
-	}
-
-	defer func(tx pgx.Tx, ctx context.Context) {
-		_ = tx.Rollback(ctx)
-	}(tx, ctx)
-
-	query := `INSERT INTO sessions (user_id, session_token) VALUES ($1, $2) RETURNING id`
+func (r *PostgresSessionRepository) CreateSession(ctx context.Context, session model.Session) (uuid.UUID, error) {
+	query := `INSERT INTO sessions (user_id, session_token) 
+			  VALUES ($1, $2) RETURNING id`
 
 	var id uuid.UUID
 
-	err = tx.QueryRow(ctx, query, session.UserID, session.HashedToken).Scan(&id)
+	err := r.db.QueryRow(ctx, query, session.UserID, session.HashedToken).Scan(&id)
 	if err != nil {
-		return uuid.Nil, fmt.Errorf("failed to create session PostgresSessionRepository.CreateSession: %w", err)
+		return uuid.Nil, fmt.Errorf("PostgresSessionRepository.CreateSession: %w", err)
 	}
 
 	return id, nil
 }
 
-func (r PostgresSessionRepository) FindSessionByID(ctx context.Context, id string) (model.Session, error) {
-	tx, err := r.db.Begin(ctx)
+func (r *PostgresSessionRepository) GetSessionByToken(ctx context.Context, token string) (model.Session, error) {
+	query := `SELECT id, user_id, session_token, created_at 
+			  FROM sessions WHERE session_token = $1`
+
+	var s model.Session
+
+	err := r.db.QueryRow(ctx, query, token).Scan(
+		&s.ID,
+		&s.UserID,
+		&s.HashedToken,
+		&s.CreatedAt,
+	)
 	if err != nil {
-		return model.Session{}, fmt.Errorf("failed to find session PostgresSessionRepository.FindSessionByID: %w", err)
+		if err == pgx.ErrNoRows {
+			return model.Session{}, nil
+		}
+		return model.Session{}, fmt.Errorf("PostgresSessionRepository.FindSessionByToken: %w", err)
 	}
 
-	defer func(tx pgx.Tx, ctx context.Context) {
-		_ = tx.Rollback(ctx)
-	}(tx, ctx)
-
-	query := `SELECT id, user_id, session_token FROM sessions WHERE id = $1`
-
-	var session model.Session
-
-	err = tx.QueryRow(ctx, query, id).Scan(&session.ID, &session.UserID, &session.HashedToken)
-	if err != nil {
-		return model.Session{}, fmt.Errorf("failed to find session PostgresSessionRepository.FindSessionByID: %w", err)
-	}
-
-	return session, nil
+	return s, nil
 }
 
-func (r PostgresSessionRepository) DeleteSession(ctx context.Context, id string) error {
-	tx, err := r.db.Begin(ctx)
-	if err != nil {
-		return fmt.Errorf("failed to delete session PostgresSessionRepository.DeleteSession: %w", err)
-	}
-
-	defer func(tx pgx.Tx, ctx context.Context) {
-		_ = tx.Rollback(ctx)
-	}(tx, ctx)
-
+func (r *PostgresSessionRepository) DeleteSession(ctx context.Context, id uuid.UUID) error {
 	query := `DELETE FROM sessions WHERE id = $1`
 
-	_, err = tx.Exec(ctx, query, id)
+	_, err := r.db.Exec(ctx, query, id)
 	if err != nil {
-		return fmt.Errorf("failed to delete session PostgresSessionRepository.DeleteSession: %w", err)
+		return fmt.Errorf("PostgresSessionRepository.DeleteSession: %w", err)
 	}
 
 	return nil
 }
 
-func (r PostgresSessionRepository) ExtendSession(ctx context.Context, id string, amount time.Time) error {
-	tx, err := r.db.Begin(ctx)
-	if err != nil {
-		return fmt.Errorf("failed to extend session PostgresSessionRepository.ExtendSession: %w", err)
-	}
-
-	defer func(tx pgx.Tx, ctx context.Context) {
-		_ = tx.Rollback(ctx)
-	}(tx, ctx)
-
+func (r *PostgresSessionRepository) ExtendSession(ctx context.Context, id uuid.UUID, newTime time.Time) error {
 	query := `UPDATE sessions SET created_at = $1 WHERE id = $2`
 
-	_, err = tx.Exec(ctx, query, amount, id)
+	_, err := r.db.Exec(ctx, query, newTime, id)
 	if err != nil {
-		return fmt.Errorf("failed to extend session PostgresSessionRepository.ExtendSession: %w", err)
+		return fmt.Errorf("PostgresSessionRepository.ExtendSession: %w", err)
 	}
 
 	return nil
 }
 
-func NewPostgresSessionRepository(db *pgxpool.Conn) SessionRepository {
-	return PostgresSessionRepository{db: db}
+func NewPostgresSessionRepository(db *pgxpool.Pool) SessionRepository {
+	return &PostgresSessionRepository{db: db}
 }

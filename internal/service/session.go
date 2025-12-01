@@ -31,6 +31,7 @@ type SessionService interface {
 	CreateSession(ctx context.Context, userID uuid.UUID) (string, error)
 	DestroySession(ctx context.Context, sessionID uuid.UUID) error
 	ExtendSession(ctx context.Context, sessionID uuid.UUID) error
+	GetSessionByToken(ctx context.Context, token string) (model.Session, error)
 }
 
 type SessionServiceImpl struct {
@@ -58,7 +59,7 @@ func (s SessionServiceImpl) CreateSession(ctx context.Context, userID uuid.UUID)
 }
 
 func (s SessionServiceImpl) DestroySession(ctx context.Context, sessionID uuid.UUID) error {
-	err := s.sessionRepo.DeleteSession(ctx, sessionID.String())
+	err := s.sessionRepo.DeleteSession(ctx, sessionID)
 	if err != nil {
 		return fmt.Errorf("failed to delete session SessionServiceImpl.DestroySession: %w", err)
 	}
@@ -67,12 +68,16 @@ func (s SessionServiceImpl) DestroySession(ctx context.Context, sessionID uuid.U
 }
 
 func (s SessionServiceImpl) ExtendSession(ctx context.Context, sessionID uuid.UUID) error {
-	err := s.sessionRepo.ExtendSession(ctx, sessionID.String(), time.Now().Add(HalfSessionDuration))
+	err := s.sessionRepo.ExtendSession(ctx, sessionID, time.Now().Add(HalfSessionDuration))
 	if err != nil {
 		return fmt.Errorf("failed to extend session SessionServiceImpl.ExtendSession: %w", err)
 	}
 
 	return nil
+}
+
+func (s SessionServiceImpl) GetSessionByToken(ctx context.Context, token string) (model.Session, error) {
+	return s.sessionRepo.GetSessionByToken(ctx, token)
 }
 
 func NewSessionService(sessionRepo repository.SessionRepository) SessionService {

@@ -8,7 +8,9 @@ import (
 	"go.uber.org/zap"
 )
 
-func HandleError(next func(w http.ResponseWriter, r *http.Request) error) http.HandlerFunc {
+type HandlerFunc func(w http.ResponseWriter, r *http.Request) error
+
+func HandleError(next HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		err := next(w, r)
 
