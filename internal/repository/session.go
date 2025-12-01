@@ -2,6 +2,7 @@ package repository
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"time"
 
@@ -9,6 +10,10 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"gitlab.crja72.ru/11-go/sentraeus/internal/model"
+)
+
+var (
+	ErrSessionNotFound = errors.New("session not found")
 )
 
 type SessionRepository interface {
@@ -50,7 +55,7 @@ func (r *PostgresSessionRepository) GetSessionByToken(ctx context.Context, token
 	)
 	if err != nil {
 		if err == pgx.ErrNoRows {
-			return model.Session{}, nil
+			return model.Session{}, ErrSessionNotFound
 		}
 		return model.Session{}, fmt.Errorf("PostgresSessionRepository.FindSessionByToken: %w", err)
 	}

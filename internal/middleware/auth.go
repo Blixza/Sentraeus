@@ -2,8 +2,6 @@ package middleware
 
 import (
 	"context"
-	"crypto/sha256"
-	"encoding/hex"
 	"net/http"
 
 	"gitlab.crja72.ru/11-go/sentraeus/internal/httperror"
@@ -27,10 +25,7 @@ func AuthCookie(sessionService service.SessionService) func(httperror.HandlerFun
 				return httperror.ErrUnauthorized
 			}
 
-			hashedToken := sha256.Sum256([]byte(cookie.Value))
-			hexToken := hex.EncodeToString(hashedToken[:])
-
-			session, err := sessionService.GetSessionByToken(ctx, hexToken)
+			session, err := sessionService.GetSessionByToken(ctx, cookie.Value)
 			if err != nil {
 				return httperror.ErrUnauthorized
 			}

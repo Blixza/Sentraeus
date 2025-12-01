@@ -3,8 +3,11 @@ package config
 import "github.com/ilyakaznacheev/cleanenv"
 
 type AuthServiceConfig struct {
-	Postgres DatabaseConfig
-	Redis    RedisConfig
+	Env           string `env:"ENV" env-required:"true"`
+	Postgres      DatabaseConfig
+	Redis         RedisConfig
+	PrivateJWTKey string `env:"PRIVATE_JWT_KEY" env-required:"true"`
+	HTTP          HTTPConfig
 }
 
 type DatabaseConfig struct {
@@ -18,6 +21,10 @@ type DatabaseConfig struct {
 type RedisConfig struct {
 	Host string `env:"REDIS_HOST"     env-required:"true"`
 	Port string `env:"REDIS_PORT"     env-required:"true"`
+}
+
+type HTTPConfig struct {
+	Port string `env:"HTTP_PORT" env-required:"true"`
 }
 
 func LoadConfig(path string, cfg any) error {

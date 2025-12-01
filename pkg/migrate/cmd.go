@@ -4,12 +4,12 @@ import (
 	"errors"
 	"flag"
 	"fmt"
-	"net"
 
 	"github.com/golang-migrate/migrate/v4"
 	_ "github.com/golang-migrate/migrate/v4/database/pgx/v5"
 	_ "github.com/golang-migrate/migrate/v4/source/file"
 	"gitlab.crja72.ru/11-go/sentraeus/internal/config"
+	"gitlab.crja72.ru/11-go/sentraeus/internal/db"
 )
 
 const authService = "authservice"
@@ -18,15 +18,6 @@ const (
 	commandUp   = "up"
 	commandDown = "down"
 )
-
-func GetDSN(databaseConfig config.DatabaseConfig) string {
-	return fmt.Sprintf("pgx5://%s:%s@%s/%s?sslmode=disable",
-		databaseConfig.User,
-		databaseConfig.Password,
-		net.JoinHostPort(databaseConfig.Host, databaseConfig.Port),
-		databaseConfig.DBName,
-	)
-}
 
 func Run() {
 	path := flag.String("config", "", "path to config file")
@@ -42,7 +33,7 @@ func Run() {
 			panic(err)
 		}
 
-		dsn := GetDSN(cfg.Postgres)
+		dsn := db.GetMigrationDSN(cfg.Postgres)
 
 		m, err := migrate.New(
 			fmt.Sprintf("file://%s", *source),

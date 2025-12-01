@@ -77,6 +77,9 @@ func (s SessionServiceImpl) ExtendSession(ctx context.Context, sessionID uuid.UU
 }
 
 func (s SessionServiceImpl) GetSessionByToken(ctx context.Context, token string) (model.Session, error) {
+	hashedToken := sha256.Sum256([]byte(token))
+	token = hex.EncodeToString(hashedToken[:])
+
 	return s.sessionRepo.GetSessionByToken(ctx, token)
 }
 

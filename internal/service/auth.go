@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"crypto/rsa"
 	"errors"
 	"fmt"
 	"time"
@@ -35,6 +36,7 @@ type AuthService interface {
 type AuthServiceImpl struct {
 	userService    UserService
 	sessionService SessionService
+	privateKey     *rsa.PrivateKey
 }
 
 func (s AuthServiceImpl) RegisterUser(ctx context.Context, user RegisterUserPayload) (string, error) {
@@ -95,7 +97,7 @@ func (s AuthServiceImpl) CreateJWTToken(ctx context.Context, key any, userID uui
 		"sub":     "sentraeus",
 	})
 
-	tokenString, err := token.SignedString(key)
+	tokenString, err := token.SignedString(s.privateKey)
 	if err != nil {
 		return "", fmt.Errorf("failed to create JWT token AuthServiceImpl.CreateJWTToken: %w", err)
 	}
@@ -103,9 +105,15 @@ func (s AuthServiceImpl) CreateJWTToken(ctx context.Context, key any, userID uui
 	return tokenString, nil
 }
 
-func NewAuthService(userService UserService, sessionService SessionService) AuthService {
+func NewAuthService(userService UserService, sessionService SessionService, privateKey string) AuthService {
+	key, err := jwt.ParseRSAPrivateKeyFromPEM([]byte(privateKey))
+	if err != nil {
+		panic(err)
+	}
+
 	return &AuthServiceImpl{
 		userService:    userService,
 		sessionService: sessionService,
+		privateKey:     key,
 	}
 }

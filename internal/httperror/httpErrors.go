@@ -6,6 +6,7 @@ import (
 
 	"github.com/go-playground/validator/v10"
 	"gitlab.crja72.ru/11-go/sentraeus/internal/response"
+	"gitlab.crja72.ru/11-go/sentraeus/internal/validate"
 )
 
 var (
@@ -47,7 +48,7 @@ func NewValidationError(errs validator.ValidationErrors) *HTTPError {
 		err[i] = FieldError{
 			Field: validationError.Field(),
 			Value: validationError.Value(),
-			Error: validationError.Error(),
+			Error: validationError.Translate(validate.Translator),
 		}
 	}
 

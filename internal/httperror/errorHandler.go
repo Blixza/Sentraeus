@@ -18,8 +18,7 @@ func HandleError(next HandlerFunc) http.HandlerFunc {
 		ok := errors.As(err, &httpErr)
 
 		if !ok {
-			w.WriteHeader(http.StatusInternalServerError)
-			_ = httputil.WriteJSON(w, NewHTTPError(http.StatusInternalServerError, "Internal server error", nil))
+			return
 		}
 
 		if err != nil {
