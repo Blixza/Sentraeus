@@ -13,13 +13,6 @@ import (
 	"github.com/google/uuid"
 )
 
-const (
-	StatusUp statushistory.Status = "UP"
-	StatusDown statushistory.Status = "DOWN"
-	StatusTimeout statushistory.Status = "TIMEOUT"
-	StatusError statushistory.Status = "ERROR"
-)
-
 type ServiceChecker struct {
 	ServiceRepo *postgres.ServiceRepo
 	HistoryRepo *postgres.StatusHistoryRepo
@@ -61,7 +54,7 @@ func (c *ServiceChecker) CheckAll(ctx context.Context) {
 func (c *ServiceChecker) checkService(ctx context.Context, s *service.Service) {
 	start := time.Now()
 	httpStatus := 0
-	status := StatusDown
+	status := statushistory.StatusUp
 	var respTime int
 
 	client := &http.Client{Timeout: time.Duration(s.Timeout) * time.Second}
@@ -78,7 +71,7 @@ func (c *ServiceChecker) checkService(ctx context.Context, s *service.Service) {
 			respTime = int(time.Since(start).Milliseconds())
 			httpStatus = resp.StatusCode
 			if resp.StatusCode == s.ExpectedStatus {
-				status = StatusUp
+				status = statushistory.StatusUp
 			}
 		}
 	}
@@ -95,7 +88,7 @@ func (c *ServiceChecker) checkService(ctx context.Context, s *service.Service) {
 		log.Printf("%s: failed to save history: %v", s.Name, err)
 	}
 
-	if status != StatusUp && c.Notifier != nil {
+	if status != statushistory.StatusUp && c.Notifier != nil {
 		c.Notifier.Notify(s.Name, string(status))
 	}
 
