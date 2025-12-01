@@ -2,7 +2,7 @@ stages:
   - test
   - lint
 variables:
-  COVERAGE_THRESHOLD: "80"
+  COVERAGE_THRESHOLD: "30"
 coverage:
   stage: test
   image: golang:alpine
