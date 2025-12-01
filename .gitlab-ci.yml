@@ -1,28 +1,40 @@
 stages:
-  - test
   - lint
+  - test
+
 variables:
   COVERAGE_THRESHOLD: "30"
-coverage:
+
+lint:
+  stage: lint
+  image: golangci/golangci-lint:alpine
+  before_script:
+    - apk add --no-cache bash git
+    - go mod download
+  script:
+    - golangci-lint run --timeout=5m
+
+test:
   stage: test
   image: golang:alpine
   before_script:
-    - apk add --no-cache bash git bc
+    - apk add --no-cache bash git jq bc
     - go mod download
   script:
-    - go test -v ./... -coverprofile=coverage.out
-    - COVERAGE=$(go tool cover -func=coverage.out | grep total | awk '{print substr($3, 1, length($3)-1)}')
-    - if (( $(echo "$COVERAGE < $COVERAGE_THRESHOLD" | bc -l) )); then exit 1; fi
+    - go test ./... -v -coverprofile=coverage.out
+
+    - go tool cover -json=coverage.out > coverage.json
+
+    - TOTAL=$(jq ".coverage" coverage.json)
+
+    - echo "Total coverage: $TOTAL%"
+
+    - if (( $(echo "$TOTAL < $COVERAGE_THRESHOLD" | bc -l) )); then
+      echo "Coverage threshold not met!";
+      exit 1;
+      fi
   artifacts:
     paths:
       - coverage.out
+      - coverage.json
     expire_in: 1 week
-lint:
-  stage: lint
-  image: golang:alpine
-  before_script:
-    - apk add --no-cache bash git curl
-    - go mod download
-    - curl -sSfL https://raw.githubusercontent.com/golangci/golangci-lint/HEAD/install.sh | sh -s -- -b $(go env GOPATH)/bin v2.6.2
-  script:
-    - golangci-lint run
