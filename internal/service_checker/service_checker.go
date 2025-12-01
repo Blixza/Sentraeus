@@ -3,20 +3,28 @@ package usecase
 import (
 	"context"
 	"log"
-	"monitoring_service/internal/domain/service"
-	statushistory "monitoring_service/internal/domain/status_history"
-	"monitoring_service/internal/postgres"
 	"net/http"
 	"sync"
 	"time"
 
+	"monitoring_service/internal/db/postgres"
+	"monitoring_service/internal/domain/service"
+	statushistory "monitoring_service/internal/domain/status_history"
+
 	"github.com/google/uuid"
+)
+
+const (
+	StatusUp      statushistory.Status = "UP"
+	StatusDown    statushistory.Status = "DOWN"
+	StatusTimeout statushistory.Status = "TIMEOUT"
+	StatusError   statushistory.Status = "ERROR"
 )
 
 type ServiceChecker struct {
 	ServiceRepo *postgres.ServiceRepo
 	HistoryRepo *postgres.StatusHistoryRepo
-	Notifier Notifier
+	Notifier    Notifier
 }
 
 type Notifier interface {

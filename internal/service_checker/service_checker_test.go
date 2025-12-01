@@ -23,8 +23,8 @@ func (m *MockServiceRepo) GetByID(id uuid.UUID) (*service.Service, error) {
 	}
 	return nil, errors.New("not found")
 }
-func (m *MockServiceRepo) Update(s *service.Service) error { return nil }
-func (m *MockServiceRepo) Delete(id uuid.UUID) error { return nil }
+func (m *MockServiceRepo) Update(s *service.Service) error         { return nil }
+func (m *MockServiceRepo) Delete(id uuid.UUID) error               { return nil }
 func (m *MockServiceRepo) ListActive() ([]*service.Service, error) { return m.Services, nil }
 
 type MockHistoryRepo struct {
@@ -41,7 +41,7 @@ func (m *MockHistoryRepo) ListByService(service uuid.UUID, since time.Time) ([]*
 
 type MockNotifier struct {
 	LastService string
-	LastStatus statushistory.Status
+	LastStatus  statushistory.Status
 }
 
 func (m *MockNotifier) Notify(serviceName string, status statushistory.Status, msg string) error {
@@ -52,15 +52,15 @@ func (m *MockNotifier) Notify(serviceName string, status statushistory.Status, m
 
 func TestServiceChecker_CheckAll_ServiceUp(t *testing.T) {
 	svc := &service.Service{
-		ID: uuid.New(),
-		Name: "Test Service",
-		URL: "https://httpbin.org/status/200",
-		Method: "GET",
+		ID:             uuid.New(),
+		Name:           "Test Service",
+		URL:            "https://httpbin.org/status/200",
+		Method:         "GET",
 		ExpectedStatus: 200,
-		Interval: 5,
-		RetryCount: 0,
-		Timeout: 2,
-		Active: true,
+		Interval:       5,
+		RetryCount:     0,
+		Timeout:        2,
+		Active:         true,
 	}
 
 	serviceRepo := &MockServiceRepo{Services: []*service.Service{svc}}
@@ -70,7 +70,7 @@ func TestServiceChecker_CheckAll_ServiceUp(t *testing.T) {
 	checker := &ServiceChecker{
 		ServiceRepo: serviceRepo,
 		HistoryRepo: historyRepo,
-		Notifier: notifier,
+		Notifier:    notifier,
 	}
 
 	checker.CheckAll()

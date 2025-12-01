@@ -3,10 +3,12 @@ package main
 import (
 	"context"
 	"log"
+
 	"monitoring_service/internal/config"
-	"monitoring_service/internal/infrastructure/db"
-	"monitoring_service/internal/postgres"
-	"monitoring_service/internal/usecase"
+	"monitoring_service/internal/db"
+	"monitoring_service/internal/db/postgres"
+	usecase "monitoring_service/internal/service_checker"
+
 	"time"
 )
 
