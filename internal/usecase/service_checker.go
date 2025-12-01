@@ -1,78 +1,103 @@
 package usecase
 
 import (
-	"fmt"
+	"context"
 	"log"
 	"monitoring_service/internal/domain/service"
 	statushistory "monitoring_service/internal/domain/status_history"
+	"monitoring_service/internal/postgres"
 	"net/http"
+	"sync"
 	"time"
 
 	"github.com/google/uuid"
 )
 
+const (
+	StatusUp statushistory.Status = "UP"
+	StatusDown statushistory.Status = "DOWN"
+	StatusTimeout statushistory.Status = "TIMEOUT"
+	StatusError statushistory.Status = "ERROR"
+)
+
 type ServiceChecker struct {
-	ServiceRepo service.ServiceRepository
-	HistoryRepo statushistory.ServiceStatusHistoryRepository
+	ServiceRepo *postgres.ServiceRepo
+	HistoryRepo *postgres.StatusHistoryRepo
 	Notifier Notifier
 }
 
 type Notifier interface {
-	Notify(serviceName string, status statushistory.Status, msg string) error
+	Notify(serviceName string, status string) error
 }
 
-func (sc *ServiceChecker) CheckAll() {
-	services, err := sc.ServiceRepo.ListActive()
+func New(serviceRepo *postgres.ServiceRepo, historyRepo *postgres.StatusHistoryRepo, notifier Notifier) *ServiceChecker {
+	return &ServiceChecker{
+		ServiceRepo: serviceRepo,
+		HistoryRepo: historyRepo,
+		Notifier:    notifier,
+	}
+}
+
+func (c *ServiceChecker) CheckAll(ctx context.Context) {
+	services, err := c.ServiceRepo.ListActive(ctx)
 	if err != nil {
 		log.Println("failed to list active services: ", err)
 		return
 	}
 
+	var wg sync.WaitGroup
+
 	for _, s := range services {
-		go sc.checkService(s)
+		wg.Add(1)
+		go func(s *service.Service) {
+			defer wg.Done()
+			c.checkService(ctx, s)
+		}(s)
 	}
+
+	wg.Wait()
 }
 
-func (sc *ServiceChecker) checkService(s *service.Service) {
-	var lastStatus statushistory.Status
+func (c *ServiceChecker) checkService(ctx context.Context, s *service.Service) {
+	start := time.Now()
+	httpStatus := 0
+	status := StatusDown
 	var respTime int
 
-	for i := 0; i <= s.RetryCount; i++ {
-		start := time.Now()
-		req, _ := http.NewRequest(s.Method, s.Url, nil)
-		client := &http.Client{Timeout: time.Duration(s.Timeout) * time.Second}
+	client := &http.Client{Timeout: time.Duration(s.Timeout) * time.Second}
+
+	req, err := http.NewRequestWithContext(ctx, s.Method, s.URL, nil)
+	if err != nil {
+		log.Printf("%s: request creation error: %v", s.Name, err)
+	} else {
 		resp, err := client.Do(req)
-		duration := time.Since(start)
-		respTime = int(duration.Milliseconds())
-
 		if err != nil {
-			lastStatus = statushistory.StatusTimeout
+			log.Printf("%s: request error: %v", s.Name, err)
 		} else {
+			defer resp.Body.Close()
+			respTime = int(time.Since(start).Milliseconds())
+			httpStatus = resp.StatusCode
 			if resp.StatusCode == s.ExpectedStatus {
-				lastStatus = statushistory.StatusUp
-				resp.Body.Close()
-				break
-			} else {
-				lastStatus = statushistory.StatusDown
+				status = StatusUp
 			}
-			resp.Body.Close()
 		}
-
-		time.Sleep(500 * time.Millisecond)
 	}
 
 	history := &statushistory.ServiceStatusHistory{
-		ID: uuid.New(),
-		ServiceId: s.ID,
-		Status: lastStatus,
+		ID:           uuid.New(),
+		ServiceID:    s.ID,
+		Status:       status,
 		ResponseTime: respTime,
-		HTTPStatus: s.ExpectedStatus,
-		CheckedAt: time.Now(),
+		HTTPStatus:   httpStatus,
+		CheckedAt:    time.Now(),
+	}
+	if err := c.HistoryRepo.Create(ctx, history); err != nil {
+		log.Printf("%s: failed to save history: %v", s.Name, err)
 	}
 
-	sc.HistoryRepo.Create(history)
-
-	if lastStatus != statushistory.StatusUp {
-		sc.Notifier.Notify(s.Name, lastStatus, fmt.Sprintf("service %s is %s", s.Name, lastStatus))
+	if status != StatusUp && c.Notifier != nil {
+		c.Notifier.Notify(s.Name, string(status))
 	}
+
+	log.Printf("[%s] status: %s, http: %d, responseTime: %dms", s.Name, status, httpStatus, respTime)
 }

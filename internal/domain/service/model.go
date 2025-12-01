@@ -6,7 +6,7 @@ type Service struct {
 	ID uuid.UUID
 	ProjectID uuid.UUID
 	Name string
-	Url string
+	URL string
 	Method string
 	ExpectedStatus int
 	Interval int

@@ -17,7 +17,7 @@ const (
 
 type ServiceStatusHistory struct {
 	ID uuid.UUID
-	ServiceId uuid.UUID
+	ServiceID uuid.UUID
 	Status Status
 	ResponseTime int
 	HTTPStatus int
