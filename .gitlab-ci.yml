@@ -1,10 +1,8 @@
 stages:
   - lint
   - test
-  
 variables:
   COVERAGE_THRESHOLD: "30"
-
 lint:
   stage: lint
   image: golangci/golangci-lint:alpine
@@ -13,7 +11,6 @@ lint:
     - go mod download
   script:
     - golangci-lint run --timeout=5m
-
 test:
   stage: test
   image: golang:alpine
