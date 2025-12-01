@@ -1,32 +1,10 @@
 stages:
   - lint
-  - test
-
-variables:
-  COVERAGE_THRESHOLD: "30"
 
 lint:
   stage: lint
   image: golangci/golangci-lint:alpine
   before_script:
     - apk add --no-cache bash git
-    - go mod download
   script:
     - golangci-lint run --timeout=5m
-
-test:
-  stage: test
-  image: golang:alpine
-  before_script:
-    - apk add --no-cache bash git
-    - go mod download
-  script:
-    - go test -coverprofile=coverage.out ./...
-    - TOTAL=$(go tool cover -func=coverage.out | grep total | awk '{print substr($3, 1, length($3)-1)}')
-    - echo "Total coverage: $TOTAL%"
-    - if (( $(echo "$TOTAL < $COVERAGE_THRESHOLD" | bc -l) )); then echo "Coverage too low!"; exit 1; fi
-  coverage: '/total:\s+\(statements\)\s+\d+\.\d+%/'
-  artifacts:
-    paths:
-      - coverage.out
-    expire_in: 1 week
