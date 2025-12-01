@@ -38,7 +38,15 @@ type AuthServiceImpl struct {
 }
 
 func (s AuthServiceImpl) RegisterUser(ctx context.Context, user RegisterUserPayload) (string, error) {
-	userID, err := s.userService.CreateUser(ctx, CreateUserPayload(user))
+	hashedPassword, err := bcrypt.GenerateFromPassword([]byte(user.Password), bcrypt.DefaultCost)
+	if err != nil {
+		return "", fmt.Errorf("failed to hash password AuthServiceImpl.RegisterUser: %w", err)
+	}
+
+	userID, err := s.userService.CreateUser(ctx, CreateUserPayload{
+		Email:    user.Email,
+		Password: string(hashedPassword),
+	})
 	if err != nil {
 		return "", fmt.Errorf("failed to create user AuthServiceImpl.RegisterUser: %w", err)
 	}
