@@ -4,7 +4,7 @@ import (
 	"errors"
 	"net/http"
 
-	"gitlab.crja72.ru/11-go/sentraeus/internal/httputil"
+	"gitlab.crja72.ru/11-go/sentraeus/shared/httputil"
 	"go.uber.org/zap"
 )
 

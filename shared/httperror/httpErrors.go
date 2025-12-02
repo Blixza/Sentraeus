@@ -5,8 +5,8 @@ import (
 	"net/http"
 
 	"github.com/go-playground/validator/v10"
-	"gitlab.crja72.ru/11-go/sentraeus/internal/response"
 	"gitlab.crja72.ru/11-go/sentraeus/internal/validate"
+	"gitlab.crja72.ru/11-go/sentraeus/shared/response"
 )
 
 var (

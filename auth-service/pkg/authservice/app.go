@@ -13,6 +13,7 @@ import (
 	"gitlab.crja72.ru/11-go/sentraeus/internal/repository"
 	"gitlab.crja72.ru/11-go/sentraeus/internal/service"
 	httpAuthService "gitlab.crja72.ru/11-go/sentraeus/internal/transport/http"
+	"gitlab.crja72.ru/11-go/sentraeus/shared/logger"
 	"go.uber.org/zap"
 )
 
@@ -24,6 +25,23 @@ func Run() {
 	if err != nil {
 		panic(err)
 	}
+
+	var log *zap.Logger
+
+	if cfg.Env == "development" {
+		log, err = zap.NewDevelopment(zap.AddCaller())
+
+		if err != nil {
+			panic(err)
+		}
+	} else {
+		log, err = zap.NewProduction()
+		if err != nil {
+			panic(err)
+		}
+	}
+
+	ctx = logger.WithLogger(ctx, log)
 
 	dsn := db.GetDSN(cfg.Postgres)
 
@@ -40,24 +58,9 @@ func Run() {
 
 	authService := service.NewAuthService(userService, sessionService, cfg.PrivateJWTKey)
 
-	var logger *zap.Logger
+	authHTTP := httpAuthService.NewAuthService(authService, sessionService, cfg.PrivateJWTKey)
 
-	if cfg.Env == "development" {
-		logger, err = zap.NewDevelopment(zap.AddCaller(), zap.AddCallerSkip(1))
-
-		if err != nil {
-			panic(err)
-		}
-	} else {
-		logger, err = zap.NewProduction()
-		if err != nil {
-			panic(err)
-		}
-	}
-
-	authHTTP := httpAuthService.NewAuthService(authService, sessionService, logger, cfg.PrivateJWTKey)
-
-	if err := authHTTP.Run(cfg.HTTP.Port); err != nil {
+	if err := authHTTP.Run(ctx, cfg.HTTP.Port); err != nil {
 		panic(err)
 	}
 
@@ -69,6 +72,6 @@ func Run() {
 	defer cancel()
 
 	if err := authHTTP.Shutdown(ctx); err != nil {
-		logger.Fatal("shutdown failed", zap.Error(err))
+		log.Fatal("shutdown failed", zap.Error(err))
 	}
 }
