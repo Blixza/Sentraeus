@@ -20,7 +20,7 @@ func New() *validator.Validate {
 
 	customValidator := validator.New(validator.WithRequiredStructEnabled())
 
-	en_translations.RegisterDefaultTranslations(customValidator, Translator)
+	_ = en_translations.RegisterDefaultTranslations(customValidator, Translator)
 
 	customValidator.RegisterTagNameFunc(func(fld reflect.StructField) string {
 		name := strings.SplitN(fld.Tag.Get("json"), ",", 2)[0]

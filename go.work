@@ -1,5 +1,6 @@
 go 1.25.4
 
-use ./auth-service
-
-use ./shared
+use (
+	./auth-service
+	./shared
+)
