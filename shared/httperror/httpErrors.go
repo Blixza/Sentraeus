@@ -1,3 +1,4 @@
+// Package httperror provides utilities for creating and handling HTTP errors.
 package httperror
 
 import (
@@ -10,16 +11,24 @@ import (
 )
 
 var (
-	ErrBadRequest   = NewHTTPError(http.StatusBadRequest, "Bad request", nil)
-	ErrNotFound     = NewHTTPError(http.StatusNotFound, "Not found", nil)
-	ErrInternal     = NewHTTPError(http.StatusInternalServerError, "Internal server error", nil)
+	// Predefined HTTP errors.
+
+	// ErrBadRequest represents a 400 Bad Request error.
+	ErrBadRequest = NewHTTPError(http.StatusBadRequest, "Bad request", nil)
+	// ErrNotFound represents a 404 Not Found error.
+	ErrNotFound = NewHTTPError(http.StatusNotFound, "Not found", nil)
+	// ErrInternal represents a 500 Internal Server Error.
+	ErrInternal = NewHTTPError(http.StatusInternalServerError, "Internal server error", nil)
+	// ErrUnauthorized represents a 401 Unauthorized error.
 	ErrUnauthorized = NewHTTPError(http.StatusUnauthorized, "Unauthorized", nil)
 )
 
+// HTTPError represents an HTTP error with a status code, message, and optional data.
 type HTTPError struct {
 	response.Response
 }
 
+// NewHTTPError constructs a new HTTPError with the given status, message, and data.
 func NewHTTPError(status int, message string, data any) *HTTPError {
 	return &HTTPError{
 		response.Response{
@@ -31,26 +40,29 @@ func NewHTTPError(status int, message string, data any) *HTTPError {
 	}
 }
 
-func (e *HTTPError) Error() string {
-	return fmt.Sprintf("%d: %s", e.Status, e.Message)
-}
-
+// FieldError represents a validation error for a specific field.
 type FieldError struct {
 	Field string `json:"field"`
 	Value any    `json:"value"`
 	Error string `json:"error"`
 }
 
-func NewValidationError(errs validator.ValidationErrors) *HTTPError {
-	err := make([]FieldError, len(errs))
+// NewValidationError constructs an HTTPError for validation errors.
+func NewValidationError(v *validate.Validator, errs validator.ValidationErrors) *HTTPError {
+	fields := make([]FieldError, len(errs))
 
-	for i, validationError := range errs {
-		err[i] = FieldError{
-			Field: validationError.Field(),
-			Value: validationError.Value(),
-			Error: validationError.Translate(validate.Translator),
+	for i, ve := range errs {
+		fields[i] = FieldError{
+			Field: ve.Field(),
+			Value: ve.Value(),
+			Error: ve.Translate(v.Translator),
 		}
 	}
 
-	return NewHTTPError(http.StatusBadRequest, "Validation error", err)
+	return NewHTTPError(http.StatusBadRequest, "Validation error", fields)
+}
+
+// Error implements the error interface for HTTPError.
+func (e *HTTPError) Error() string {
+	return fmt.Sprintf("%d: %s", e.Status, e.Message)
 }

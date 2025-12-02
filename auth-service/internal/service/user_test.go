@@ -13,6 +13,8 @@ import (
 )
 
 func TestUserCreate(t *testing.T) {
+	t.Parallel()
+
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
 
@@ -35,6 +37,8 @@ func TestUserCreate(t *testing.T) {
 }
 
 func TestFindUserByEmail(t *testing.T) {
+	t.Parallel()
+
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
 
@@ -47,12 +51,14 @@ func TestFindUserByEmail(t *testing.T) {
 	userService := service.NewUserService(userMock)
 	user, err := userService.FindUserByEmail(t.Context(), "admin@admin.admin")
 
-	require.Equal(t, user.Email, "admin@admin.admin")
+	require.Equal(t, "admin@admin.admin", user.Email)
 	require.NoError(t, err)
 	require.NotZero(t, user)
 }
 
 func TestFindUserByID(t *testing.T) {
+	t.Parallel()
+
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
 

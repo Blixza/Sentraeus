@@ -11,11 +11,14 @@ import (
 	"gitlab.crja72.ru/11-go/sentraeus/internal/model"
 )
 
+// CreateUserPayload represents the data required to create a new user.
 type CreateUserPayload struct {
 	Email          string
 	HashedPassword string
 }
 
+// UserRepository defines the interface for user data operations.
+//
 //go:generate mockgen -source user.go -destination=mocks/user.go -package=mockrepo
 type UserRepository interface {
 	CreateUser(ctx context.Context, user CreateUserPayload) (uuid.UUID, error)
@@ -24,14 +27,22 @@ type UserRepository interface {
 }
 
 var (
+	// ErrUserNotFound is returned when a user is not found in the repository.
 	ErrUserNotFound = errors.New("user not found")
 )
 
+// PostgresUserRepository is the PostgreSQL implementation of UserRepository.
 type PostgresUserRepository struct {
 	db *pgxpool.Pool
 }
 
-func (r PostgresUserRepository) CreateUser(ctx context.Context, user CreateUserPayload) (uuid.UUID, error) {
+// NewPostgresUserRepository creates a new instance of PostgresUserRepository.
+func NewPostgresUserRepository(db *pgxpool.Pool) *PostgresUserRepository {
+	return &PostgresUserRepository{db: db}
+}
+
+// CreateUser creates a new user and returns its ID.
+func (r *PostgresUserRepository) CreateUser(ctx context.Context, user CreateUserPayload) (uuid.UUID, error) {
 	query := `INSERT INTO users (email, hashed_password) VALUES ($1, $2) RETURNING id`
 
 	var id uuid.UUID
@@ -44,33 +55,36 @@ func (r PostgresUserRepository) CreateUser(ctx context.Context, user CreateUserP
 	return id, nil
 }
 
-func (r PostgresUserRepository) FindUserByID(ctx context.Context, id uuid.UUID) (model.User, error) {
+// FindUserByID retrieves a user by their ID.
+// Returns ErrUserNotFound if the user does not exist.
+func (r *PostgresUserRepository) FindUserByID(ctx context.Context, id uuid.UUID) (model.User, error) {
 	query := `SELECT id, email, created_at, hashed_password FROM users WHERE id = $1`
 
 	var user model.User
+
 	err := r.db.QueryRow(ctx, query, id).Scan(&user.ID, &user.Email, &user.CreatedAt, &user.HashedPassword)
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return model.User{}, ErrUserNotFound
 		}
+
 		return model.User{}, fmt.Errorf("failed to find user PostgresUserRepository.FindUserByID: %w", err)
 	}
 
 	return user, nil
 }
 
-func (r PostgresUserRepository) FindUserByEmail(ctx context.Context, email string) (model.User, error) {
+// FindUserByEmail retrieves a user by their email.
+// Returns ErrUserNotFound if the user does not exist.
+func (r *PostgresUserRepository) FindUserByEmail(ctx context.Context, email string) (model.User, error) {
 	query := `SELECT id, email, created_at, hashed_password FROM users WHERE email = $1`
 
 	var user model.User
+
 	err := r.db.QueryRow(ctx, query, email).Scan(&user.ID, &user.Email, &user.CreatedAt, &user.HashedPassword)
 	if err != nil {
 		return model.User{}, fmt.Errorf("failed to find user PostgresUserRepository.FindUserByEmail: %w", err)
 	}
 
 	return user, nil
-}
-
-func NewPostgresUserRepository(db *pgxpool.Pool) UserRepository {
-	return PostgresUserRepository{db: db}
 }

@@ -1,3 +1,4 @@
+// Package service provides services.
 package service
 
 import (
@@ -13,19 +14,26 @@ import (
 )
 
 var (
+	// ErrWrongPassword is returned when a user provides an incorrect password.
 	ErrWrongPassword = errors.New("wrong password")
 )
 
+// JWTExpiration defines the expiration duration for JWT tokens.
+const JWTExpiration = time.Minute * 15
+
+// RegisterUserPayload represents the data required to register a new user.
 type RegisterUserPayload struct {
 	Email    string
 	Password string
 }
 
+// LoginUserPayload represents the data required to log in a user.
 type LoginUserPayload struct {
 	Email    string
 	Password string
 }
 
+// AuthService defines the interface for authentication-related operations.
 type AuthService interface {
 	RegisterUser(ctx context.Context, user RegisterUserPayload) (string, error)
 	LoginUser(ctx context.Context, user LoginUserPayload) (string, error)
@@ -33,12 +41,28 @@ type AuthService interface {
 	CreateJWTToken(ctx context.Context, userID uuid.UUID) (string, error)
 }
 
+// AuthServiceImpl is the implementation of AuthService.
 type AuthServiceImpl struct {
 	userService    UserService
 	sessionService SessionService
 	privateKey     *rsa.PrivateKey
 }
 
+// NewAuthService creates a new instance of AuthService.
+func NewAuthService(userService UserService, sessionService SessionService, privateKey string) *AuthServiceImpl {
+	key, err := jwt.ParseRSAPrivateKeyFromPEM([]byte(privateKey))
+	if err != nil {
+		panic(err)
+	}
+
+	return &AuthServiceImpl{
+		userService:    userService,
+		sessionService: sessionService,
+		privateKey:     key,
+	}
+}
+
+// RegisterUser registers a new user and creates a session for them.
 func (s AuthServiceImpl) RegisterUser(ctx context.Context, user RegisterUserPayload) (string, error) {
 	hashedPassword, err := bcrypt.GenerateFromPassword([]byte(user.Password), bcrypt.DefaultCost)
 	if err != nil {
@@ -61,6 +85,7 @@ func (s AuthServiceImpl) RegisterUser(ctx context.Context, user RegisterUserPayl
 	return token, nil
 }
 
+// LoginUser authenticates a user and creates a new session.
 func (s AuthServiceImpl) LoginUser(ctx context.Context, user LoginUserPayload) (string, error) {
 	foundUser, err := s.userService.FindUserByEmail(ctx, user.Email)
 	if err != nil {
@@ -72,6 +97,7 @@ func (s AuthServiceImpl) LoginUser(ctx context.Context, user LoginUserPayload) (
 		if errors.Is(err, bcrypt.ErrMismatchedHashAndPassword) {
 			return "", ErrWrongPassword
 		}
+
 		return "", fmt.Errorf("failed to compare password AuthServiceImpl.LoginUser: %w", err)
 	}
 
@@ -83,6 +109,7 @@ func (s AuthServiceImpl) LoginUser(ctx context.Context, user LoginUserPayload) (
 	return token, nil
 }
 
+// CreateJWTToken creates a JWT token for the given user ID.
 func (s AuthServiceImpl) CreateJWTToken(ctx context.Context, userID uuid.UUID) (string, error) {
 	user, err := s.userService.FindUserByID(ctx, userID)
 	if err != nil {
@@ -91,7 +118,7 @@ func (s AuthServiceImpl) CreateJWTToken(ctx context.Context, userID uuid.UUID) (
 
 	token := jwt.NewWithClaims(jwt.SigningMethodRS256, jwt.MapClaims{
 		"user_id": user.ID,
-		"exp":     time.Now().Add(time.Minute * 15).Unix(),
+		"exp":     time.Now().Add(JWTExpiration).Unix(),
 		"iat":     time.Now().Unix(),
 		"iss":     "sentraeus",
 		"sub":     "sentraeus",
@@ -103,17 +130,4 @@ func (s AuthServiceImpl) CreateJWTToken(ctx context.Context, userID uuid.UUID) (
 	}
 
 	return tokenString, nil
-}
-
-func NewAuthService(userService UserService, sessionService SessionService, privateKey string) AuthService {
-	key, err := jwt.ParseRSAPrivateKeyFromPEM([]byte(privateKey))
-	if err != nil {
-		panic(err)
-	}
-
-	return &AuthServiceImpl{
-		userService:    userService,
-		sessionService: sessionService,
-		privateKey:     key,
-	}
 }

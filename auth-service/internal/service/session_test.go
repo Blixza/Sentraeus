@@ -17,6 +17,8 @@ import (
 )
 
 func TestCreateSession(t *testing.T) {
+	t.Parallel()
+
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
 
@@ -24,8 +26,11 @@ func TestCreateSession(t *testing.T) {
 	sessionService := service.NewSessionService(mockSessionRepo)
 
 	mockSessionRepo.EXPECT().
-		CreateSession(t.Context(), gomock.AssignableToTypeOf(model.Session{})).
-		DoAndReturn(func(ctx context.Context, s model.Session) {
+		CreateSession(t.Context(), gomock.AssignableToTypeOf(
+			//nolint:exhaustruct
+			model.Session{},
+		)).
+		DoAndReturn(func(_ context.Context, s model.Session) {
 			require.NotEmpty(t, s.HashedToken)
 		}).
 		Times(1).
@@ -34,10 +39,12 @@ func TestCreateSession(t *testing.T) {
 	token, err := sessionService.CreateSession(t.Context(), uuid.Max)
 
 	require.NoError(t, err)
-	require.NotZero(t, token)
+	require.NotEmpty(t, token)
 }
 
 func TestDestroySession(t *testing.T) {
+	t.Parallel()
+
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
 
@@ -52,12 +59,14 @@ func TestDestroySession(t *testing.T) {
 }
 
 func TestExtendSession(t *testing.T) {
+	t.Parallel()
 	synctest.Test(t, func(t *testing.T) {
 		ctrl := gomock.NewController(t)
 		defer ctrl.Finish()
 
 		date := time.Now()
 
+		//nolint:exhaustruct
 		session := model.Session{
 			ID: uuid.Max,
 		}
@@ -74,6 +83,8 @@ func TestExtendSession(t *testing.T) {
 }
 
 func TestGetSessionByToken(t *testing.T) {
+	t.Parallel()
+
 	token := "123"
 	hash := sha256.Sum256([]byte(token))
 	hashedToken := hex.EncodeToString(hash[:])
@@ -87,7 +98,11 @@ func TestGetSessionByToken(t *testing.T) {
 	mockSessionRepo.EXPECT().
 		GetSessionByToken(t.Context(), hashedToken).
 		Times(1).
-		Return(model.Session{ID: uuid.Max, HashedToken: hashedToken}, nil)
+		Return(
+			//nolint:exhaustruct
+			model.Session{ID: uuid.Max, HashedToken: hashedToken},
+			nil,
+		)
 
 	session, err := sessionService.GetSessionByToken(t.Context(), token)
 

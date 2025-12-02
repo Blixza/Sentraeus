@@ -1,3 +1,4 @@
+// Package authservice contains the main application logic for the authentication service.
 package authservice
 
 import (
@@ -17,10 +18,14 @@ import (
 	"go.uber.org/zap"
 )
 
+const shutdownTimeout = 10 * time.Second
+
+// Run initializes and starts the auth-service application.
 func Run() {
 	ctx := context.Background()
 
 	var cfg config.AuthServiceConfig
+
 	err := config.LoadConfig("./config/.env", &cfg)
 	if err != nil {
 		panic(err)
@@ -30,7 +35,6 @@ func Run() {
 
 	if cfg.Env == "development" {
 		log, err = zap.NewDevelopment(zap.AddCaller())
-
 		if err != nil {
 			panic(err)
 		}
@@ -58,9 +62,10 @@ func Run() {
 
 	authService := service.NewAuthService(userService, sessionService, cfg.PrivateJWTKey)
 
-	authHTTP := httpAuthService.NewAuthService(authService, sessionService, cfg.PrivateJWTKey)
+	authHTTP := httpAuthService.NewAuthService(authService, sessionService)
 
-	if err := authHTTP.Run(ctx, cfg.HTTP.Port); err != nil {
+	err = authHTTP.Run(ctx, cfg.HTTP.Port)
+	if err != nil {
 		panic(err)
 	}
 
@@ -68,10 +73,11 @@ func Run() {
 	signal.Notify(stop, syscall.SIGINT, syscall.SIGTERM)
 	<-stop
 
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), shutdownTimeout)
 	defer cancel()
 
-	if err := authHTTP.Shutdown(ctx); err != nil {
-		log.Fatal("shutdown failed", zap.Error(err))
+	err = authHTTP.Shutdown(ctx)
+	if err != nil {
+		log.Error("shutdown failed", zap.Error(err))
 	}
 }

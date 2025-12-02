@@ -1,11 +1,14 @@
+// Package migrate provides functionality to run database migrations for the auth-service.
 package migrate
 
 import (
 	"errors"
 	"flag"
-	"fmt"
 
 	"github.com/golang-migrate/migrate/v4"
+	"go.uber.org/zap"
+
+	// Database and source drivers.
 	_ "github.com/golang-migrate/migrate/v4/database/pgx/v5"
 	_ "github.com/golang-migrate/migrate/v4/source/file"
 	"gitlab.crja72.ru/11-go/sentraeus/internal/config"
@@ -17,11 +20,14 @@ const (
 	commandDown = "down"
 )
 
+// Run executes the database migration commands based on the provided flags.
 func Run() {
 	command := flag.String("command", "", "command name")
+
 	flag.Parse()
 
 	var cfg config.AuthServiceConfig
+
 	err := config.LoadConfig("./config/.env", &cfg)
 	if err != nil {
 		panic(err)
@@ -44,7 +50,11 @@ func Run() {
 		}
 	}(m)
 
-	switch *command {
+	commandExec(m, *command)
+}
+
+func commandExec(m *migrate.Migrate, command string) {
+	switch command {
 	case commandUp:
 		for {
 			err := m.Up()
@@ -52,10 +62,12 @@ func Run() {
 				if errors.Is(err, migrate.ErrNoChange) {
 					break
 				}
+
 				panic(err)
 			}
 		}
-		fmt.Println("Done")
+
+		zap.L().Info("Done")
 	case commandDown:
 		for {
 			err := m.Down()
@@ -63,12 +75,13 @@ func Run() {
 				if errors.Is(err, migrate.ErrNoChange) {
 					break
 				}
+
 				panic(err)
 			}
 		}
-		fmt.Println("Done")
+
+		zap.L().Info("Done")
 	default:
 		panic("command not found")
 	}
-
 }

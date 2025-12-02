@@ -1,3 +1,4 @@
+// Package validate provides utilities for validating structs and fields.
 package validate
 
 import (
@@ -10,25 +11,34 @@ import (
 	en_translations "github.com/go-playground/validator/v10/translations/en"
 )
 
-var Translator ut.Translator
+// Validator wraps the validator and translator instances.
+type Validator struct {
+	V          *validator.Validate
+	Translator ut.Translator
+}
 
-func New() *validator.Validate {
-	en := en.New()
-	uni := ut.New(en, en)
+// New creates and returns a new validator instance with custom settings.
+func New() *Validator {
+	locale := en.New()
+	uni := ut.New(locale, locale)
 
-	Translator, _ = uni.GetTranslator("en")
+	tr, _ := uni.GetTranslator("en")
 
-	customValidator := validator.New(validator.WithRequiredStructEnabled())
+	v := validator.New(validator.WithRequiredStructEnabled())
+	_ = en_translations.RegisterDefaultTranslations(v, tr)
 
-	_ = en_translations.RegisterDefaultTranslations(customValidator, Translator)
-
-	customValidator.RegisterTagNameFunc(func(fld reflect.StructField) string {
+	v.RegisterTagNameFunc(func(fld reflect.StructField) string {
+		//nolint:mnd
 		name := strings.SplitN(fld.Tag.Get("json"), ",", 2)[0]
 		if name == "" {
 			name = strings.ToLower(fld.Name[:1]) + fld.Name[1:]
 		}
+
 		return name
 	})
 
-	return customValidator
+	return &Validator{
+		V:          v,
+		Translator: tr,
+	}
 }
