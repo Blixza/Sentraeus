@@ -12,70 +12,63 @@ import (
 	"gitlab.crja72.ru/11-go/sentraeus/internal/db"
 )
 
-const authService = "authservice"
-
 const (
 	commandUp   = "up"
 	commandDown = "down"
 )
 
 func Run() {
-	path := flag.String("config", "", "path to config file")
-	service := flag.String("service", "", "service name")
 	command := flag.String("command", "", "command name")
-	source := flag.String("source", "", "source of migrations")
 	flag.Parse()
 
-	if *service == authService {
-		var cfg config.AuthServiceConfig
-		err := config.LoadConfig(*path, &cfg)
+	var cfg config.AuthServiceConfig
+	err := config.LoadConfig("./config/.env", &cfg)
+	if err != nil {
+		panic(err)
+	}
+
+	dsn := db.GetMigrationDSN(cfg.Postgres)
+
+	m, err := migrate.New(
+		"file://migrations",
+		dsn,
+	)
+	if err != nil {
+		panic(err)
+	}
+
+	defer func(m *migrate.Migrate) {
+		err, _ := m.Close()
 		if err != nil {
 			panic(err)
 		}
+	}(m)
 
-		dsn := db.GetMigrationDSN(cfg.Postgres)
-
-		m, err := migrate.New(
-			fmt.Sprintf("file://%s", *source),
-			dsn)
-		if err != nil {
-			panic(err)
-		}
-
-		defer func(m *migrate.Migrate) {
-			err, _ := m.Close()
+	switch *command {
+	case commandUp:
+		for {
+			err := m.Up()
 			if err != nil {
+				if errors.Is(err, migrate.ErrNoChange) {
+					break
+				}
 				panic(err)
 			}
-		}(m)
-
-		switch *command {
-		case commandUp:
-			for {
-				err := m.Up()
-				if err != nil {
-					if errors.Is(err, migrate.ErrNoChange) {
-						break
-					}
-					panic(err)
-				}
-			}
-			fmt.Println("Done")
-		case commandDown:
-			for {
-				err := m.Down()
-				if err != nil {
-					if errors.Is(err, migrate.ErrNoChange) {
-						break
-					}
-					panic(err)
-				}
-			}
-			fmt.Println("Done")
-		default:
-			panic("command not found")
 		}
-	} else {
-		panic("service not found")
+		fmt.Println("Done")
+	case commandDown:
+		for {
+			err := m.Down()
+			if err != nil {
+				if errors.Is(err, migrate.ErrNoChange) {
+					break
+				}
+				panic(err)
+			}
+		}
+		fmt.Println("Done")
+	default:
+		panic("command not found")
 	}
+
 }

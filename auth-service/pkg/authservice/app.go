@@ -20,7 +20,7 @@ func Run() {
 	ctx := context.Background()
 
 	var cfg config.AuthServiceConfig
-	err := config.LoadConfig("./config/.authservice.env", &cfg)
+	err := config.LoadConfig("./config/.env", &cfg)
 	if err != nil {
 		panic(err)
 	}
@@ -43,7 +43,7 @@ func Run() {
 	var logger *zap.Logger
 
 	if cfg.Env == "development" {
-		logger, err = zap.NewDevelopment(zap.AddCaller(), zap.AddCallerSkip(2))
+		logger, err = zap.NewDevelopment(zap.AddCaller(), zap.AddCallerSkip(1))
 
 		if err != nil {
 			panic(err)
