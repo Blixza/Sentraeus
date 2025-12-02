@@ -16,6 +16,7 @@ var (
 	ErrSessionNotFound = errors.New("session not found")
 )
 
+//go:generate mockgen -source session.go -destination=mocks/session.go -package=mockrepo
 type SessionRepository interface {
 	CreateSession(ctx context.Context, session model.Session) (uuid.UUID, error)
 	GetSessionByToken(ctx context.Context, token string) (model.Session, error)

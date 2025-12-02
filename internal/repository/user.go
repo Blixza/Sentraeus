@@ -16,6 +16,7 @@ type CreateUserPayload struct {
 	HashedPassword string
 }
 
+//go:generate mockgen -source user.go -destination=mocks/user.go -package=mockrepo
 type UserRepository interface {
 	CreateUser(ctx context.Context, user CreateUserPayload) (uuid.UUID, error)
 	FindUserByID(ctx context.Context, id string) (model.User, error)
