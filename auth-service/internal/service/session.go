@@ -27,6 +27,7 @@ func GenerateSecureRandomString(byteLength int) (string, error) {
 	return hex.EncodeToString(b), nil
 }
 
+//go:generate mockgen -source session.go -destination=mocks/session.go -package=mockservice
 type SessionService interface {
 	CreateSession(ctx context.Context, userID uuid.UUID) (string, error)
 	DestroySession(ctx context.Context, sessionID uuid.UUID) error

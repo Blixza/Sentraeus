@@ -20,7 +20,6 @@ type AuthService struct {
 	validator      *validator.Validate
 	authService    service.AuthService
 	sessionService service.SessionService
-	jwtSecret      string
 
 	server *http.Server
 	mux    *http.ServeMux
@@ -31,7 +30,6 @@ func NewAuthService(authService service.AuthService, sessionService service.Sess
 		validator:      validate.New(),
 		authService:    authService,
 		sessionService: sessionService,
-		jwtSecret:      jwtSecret,
 	}
 }
 
@@ -144,7 +142,7 @@ func (s *AuthService) RefreshJWT(w http.ResponseWriter, r *http.Request) error {
 
 	log.Debug("New request", zap.Any("user_id", session.UserID), zap.Any("session", session))
 
-	token, err := s.authService.CreateJWTToken(ctx, s.jwtSecret, session.UserID)
+	token, err := s.authService.CreateJWTToken(ctx, session.UserID)
 	if err != nil {
 		log.Error("failed to refresh jwt", zap.Error(err))
 		return httperror.ErrInternal

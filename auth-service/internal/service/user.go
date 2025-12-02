@@ -18,6 +18,7 @@ type CreateUserPayload struct {
 	Password string
 }
 
+//go:generate mockgen -source user.go -destination=mocks/user.go -package=mockservice
 type UserService interface {
 	CreateUser(ctx context.Context, user CreateUserPayload) (uuid.UUID, error)
 	FindUserByID(ctx context.Context, id uuid.UUID) (model.User, error)
@@ -40,7 +41,7 @@ func (u *UserServiceImpl) FindUserByEmail(ctx context.Context, email string) (mo
 }
 
 func (u *UserServiceImpl) FindUserByID(ctx context.Context, id uuid.UUID) (model.User, error) {
-	return u.userRepo.FindUserByID(ctx, id.String())
+	return u.userRepo.FindUserByID(ctx, id)
 }
 
 func NewUserService(userRepo repository.UserRepository) UserService {

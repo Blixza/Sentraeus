@@ -30,7 +30,7 @@ type AuthService interface {
 	RegisterUser(ctx context.Context, user RegisterUserPayload) (string, error)
 	LoginUser(ctx context.Context, user LoginUserPayload) (string, error)
 
-	CreateJWTToken(ctx context.Context, key any, userID uuid.UUID) (string, error)
+	CreateJWTToken(ctx context.Context, userID uuid.UUID) (string, error)
 }
 
 type AuthServiceImpl struct {
@@ -83,7 +83,7 @@ func (s AuthServiceImpl) LoginUser(ctx context.Context, user LoginUserPayload) (
 	return token, nil
 }
 
-func (s AuthServiceImpl) CreateJWTToken(ctx context.Context, key any, userID uuid.UUID) (string, error) {
+func (s AuthServiceImpl) CreateJWTToken(ctx context.Context, userID uuid.UUID) (string, error) {
 	user, err := s.userService.FindUserByID(ctx, userID)
 	if err != nil {
 		return "", fmt.Errorf("failed to find user AuthServiceImpl.CreateJWTToken: %w", err)

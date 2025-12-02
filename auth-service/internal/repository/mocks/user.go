@@ -74,7 +74,7 @@ func (mr *MockUserRepositoryMockRecorder) FindUserByEmail(ctx, email any) *gomoc
 }
 
 // FindUserByID mocks base method.
-func (m *MockUserRepository) FindUserByID(ctx context.Context, id string) (model.User, error) {
+func (m *MockUserRepository) FindUserByID(ctx context.Context, id uuid.UUID) (model.User, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "FindUserByID", ctx, id)
 	ret0, _ := ret[0].(model.User)

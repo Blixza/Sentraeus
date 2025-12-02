@@ -19,7 +19,7 @@ type CreateUserPayload struct {
 //go:generate mockgen -source user.go -destination=mocks/user.go -package=mockrepo
 type UserRepository interface {
 	CreateUser(ctx context.Context, user CreateUserPayload) (uuid.UUID, error)
-	FindUserByID(ctx context.Context, id string) (model.User, error)
+	FindUserByID(ctx context.Context, id uuid.UUID) (model.User, error)
 	FindUserByEmail(ctx context.Context, email string) (model.User, error)
 }
 
@@ -44,7 +44,7 @@ func (r PostgresUserRepository) CreateUser(ctx context.Context, user CreateUserP
 	return id, nil
 }
 
-func (r PostgresUserRepository) FindUserByID(ctx context.Context, id string) (model.User, error) {
+func (r PostgresUserRepository) FindUserByID(ctx context.Context, id uuid.UUID) (model.User, error) {
 	query := `SELECT id, email, created_at, hashed_password FROM users WHERE id = $1`
 
 	var user model.User
