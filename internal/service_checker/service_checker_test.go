@@ -1,13 +1,20 @@
 package usecase
 
 import (
+	"context"
 	"errors"
+	"monitoring_service/internal/config"
+	"monitoring_service/internal/db"
+	"monitoring_service/internal/db/postgres"
 	"monitoring_service/internal/domain/service"
 	statushistory "monitoring_service/internal/domain/status_history"
+	"monitoring_service/internal/logger"
 	"testing"
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/stretchr/testify/require"
+	"go.uber.org/zap"
 )
 
 type MockServiceRepo struct {
@@ -35,7 +42,7 @@ func (m *MockHistoryRepo) Create(h *statushistory.ServiceStatusHistory) error {
 	m.Histories = append(m.Histories, h)
 	return nil
 }
-func (m *MockHistoryRepo) ListByService(service uuid.UUID, since time.Time) ([]*statushistory.ServiceStatusHistory, error) {
+func (m *MockHistoryRepo) ListServices(service uuid.UUID, since time.Time) ([]*statushistory.ServiceStatusHistory, error) {
 	return nil, nil
 }
 
@@ -50,38 +57,48 @@ func (m *MockNotifier) Notify(serviceName string, status statushistory.Status, m
 	return nil
 }
 
-func TestServiceChecker_CheckAll_ServiceUp(t *testing.T) {
-	svc := &service.Service{
-		ID:             uuid.New(),
-		Name:           "Test Service",
-		URL:            "https://httpbin.org/status/200",
-		Method:         "GET",
-		ExpectedStatus: 200,
-		Interval:       5,
-		RetryCount:     0,
-		Timeout:        2,
-		Active:         true,
+func TestServiceChecker_CheckAll(t *testing.T) {
+	ctx := context.Background()
+
+	cfg := config.Load()
+
+	log := logger.LoggerFromContext(ctx)
+
+	db, err := db.NewPostgresPool(cfg.DatabaseURL)
+	if err != nil {
+		log.Error("failed to connect to db", zap.Error(err))
+	}
+	defer db.Close()
+
+	serviceRepo := postgres.NewServiceRepo(db)
+	historyRepo := postgres.NewStatusHistoryPool(db)
+	
+	checker := New(serviceRepo, historyRepo, nil)
+
+	services, err := serviceRepo.ListActive(ctx)
+	if err != nil {
+		log.Error("failed to get services", zap.Error(err))
 	}
 
-	serviceRepo := &MockServiceRepo{Services: []*service.Service{svc}}
-	historyRepo := &MockHistoryRepo{}
-	notifier := &MockNotifier{}
+	checker.CheckAll(ctx)
 
-	checker := &ServiceChecker{
-		ServiceRepo: serviceRepo,
-		HistoryRepo: historyRepo,
-		Notifier:    notifier,
-	}
+	for _, s := range services {
+		hist, err := historyRepo.LastByServiceID(ctx, s.ID)
+		if err != nil {
+			log.Error("failed to get history for service", zap.String("service_name", s.Name), zap.Error(err))
+		}
 
-	checker.CheckAll()
+		if hist == nil {
+			log.Error("no history found for service", zap.String("service_name", s.Name), zap.Error(err))
+		}
 
-	time.Sleep(1 * time.Second)
+		require.NoError(t, err)
+		require.NotNil(t, hist)
+		require.Equal(t, s.ExpectedStatus, hist.HTTPStatus)
 
-	if historyRepo.Histories[0].Status != statushistory.StatusUp {
-		t.Fatal("Expected status UP")
-	}
-
-	if notifier.LastService != "" {
-		t.Fatal("Notifier should not be called for UP service")
+		log.Info("history check ok",
+			zap.String("service_id", s.ID.String()),
+			zap.Int("status", hist.HTTPStatus),
+		)
 	}
 }

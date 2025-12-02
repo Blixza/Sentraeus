@@ -2,10 +2,12 @@ package postgres
 
 import (
 	"context"
+	"errors"
 	statushistory "monitoring_service/internal/domain/status_history"
 
 	sq "github.com/Masterminds/squirrel"
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -39,7 +41,7 @@ func (r *StatusHistoryRepo) Create(ctx context.Context, h *statushistory.Service
 	return nil
 }
 
-func (r *StatusHistoryRepo) ListByService(ctx context.Context, serviceID uuid.UUID) ([]*statushistory.ServiceStatusHistory, error) {
+func (r *StatusHistoryRepo) ListByServiceID(ctx context.Context, serviceID uuid.UUID) ([]*statushistory.ServiceStatusHistory, error) {
 	query := r.sb.Select("id", "service_id", "status", "response_time", "http_status", "checked_at").
         From("service_status_history").
         Where(sq.Eq{"service_id": serviceID}).
@@ -66,4 +68,34 @@ func (r *StatusHistoryRepo) ListByService(ctx context.Context, serviceID uuid.UU
 	}
 
 	return history, nil
+}
+
+func (r *StatusHistoryRepo) LastByServiceID(ctx context.Context, serviceID uuid.UUID) (*statushistory.ServiceStatusHistory, error) {
+	query := r.sb.
+        Select("id", "service_id", "status", "response_time", "http_status", "checked_at").
+        From("service_status_history").
+        Where(sq.Eq{"service_id": serviceID}).
+        OrderBy("checked_at DESC").
+        Limit(1)
+
+	sqlStr, args, err := query.ToSql()
+	if err != nil {
+		return nil, err
+	}
+
+	row := r.db.QueryRow(ctx, sqlStr, args...)
+
+	h := &statushistory.ServiceStatusHistory{}
+	err = row.Scan(
+        &h.ID, &h.ServiceID, &h.Status,
+        &h.ResponseTime, &h.HTTPStatus, &h.CheckedAt,
+    )
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil, nil
+		}
+		return nil, err
+	}
+
+	return h, nil
 }

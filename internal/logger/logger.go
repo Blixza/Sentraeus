@@ -16,7 +16,6 @@ func Init(environment string) *zap.Logger {
 
 	if environment == "prod" {
 		log, err = zap.NewProduction(zap.AddStacktrace(zap.PanicLevel))
-
 	} else {
 		log, err = zap.NewDevelopment(zap.AddStacktrace(zap.PanicLevel))
 	}

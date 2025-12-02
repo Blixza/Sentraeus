@@ -7,9 +7,12 @@ import (
 	"monitoring_service/internal/config"
 	"monitoring_service/internal/db"
 	"monitoring_service/internal/db/postgres"
+	"monitoring_service/internal/logger"
 	usecase "monitoring_service/internal/service_checker"
 
 	"time"
+
+	"go.uber.org/zap"
 )
 
 /**
@@ -23,17 +26,19 @@ func (t *TelegramNotifier) Notify(serviceName string, status string) error {
 }
 
 func main() {
-	ctx := context.Background()
-
 	cfg := config.Load()
+
+	log := logger.Init(cfg.Environment)
+
+	ctx := logger.ContextWithLogger(context.Background(), log)
 
 	db, err := db.NewPostgresPool(cfg.DatabaseURL)
 	if err != nil {
-		log.Fatalf("couldn't connect to db: %v", err)
+		log.Error("failed to connect to db", zap.Error(err))
 	}
 	defer db.Close()
 
-	log.Println("connected to db")
+	log.Info("connected to db")
 
 	serviceRepo := postgres.NewServiceRepo(db)
 	historyRepo := postgres.NewStatusHistoryPool(db)
@@ -44,7 +49,7 @@ func main() {
 	ticker := time.NewTicker(time.Duration(cfg.CheckIntervalsSecs) * time.Second)
 	defer ticker.Stop()
 
-	log.Println("service checker started")
+	log.Info("service checker started")
 
 	checker.CheckAll(ctx)
 }

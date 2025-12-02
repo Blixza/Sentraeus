@@ -11,3 +11,4 @@ tasks:
     cmds:
       - go run cmd/app/main.go
     silent: true
+    

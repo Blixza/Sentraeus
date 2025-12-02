@@ -10,6 +10,7 @@ import (
 
 type Config struct {
 	DatabaseURL        string
+	Environment string
 	CheckIntervalsSecs int
 }
 
@@ -20,6 +21,7 @@ func Load() *Config {
 
 	return &Config{
 		DatabaseURL: os.Getenv("DATABASE_URL"),
+		Environment: os.Getenv("Env"),
 		CheckIntervalsSecs: getEnvAsInt("CHECK_INTERVAL_SECONDS", 60),
 	}
 }

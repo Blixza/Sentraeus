@@ -80,6 +80,8 @@ func (c *ServiceChecker) checkService(ctx context.Context, s *service.Service) {
 			httpStatus = resp.StatusCode
 			if resp.StatusCode == s.ExpectedStatus {
 				status = statushistory.StatusUp
+			} else {
+				status = statushistory.StatusDown
 			}
 		}
 	}
