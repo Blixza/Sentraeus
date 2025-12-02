@@ -1,5 +1,6 @@
 stages:
   - lint
+  - test
 
 lint:
   stage: lint
@@ -10,4 +11,13 @@ lint:
     - go env -w GOEXPERIMENT=jsonv2
     - curl -sSfL https://raw.githubusercontent.com/golangci/golangci-lint/HEAD/install.sh | sh -s -- -b $(go env GOPATH)/bin v2.6.2
   script:
-    - golangci-lint run
+    - golangci-lint run ./auth-service/... ./shared/...
+test:
+  stage: test
+  image: golang:alpine
+  before_script:
+    - apk add --no-cache bash git curl
+    - go mod download
+    - go env -w GOEXPERIMENT=jsonv2
+  script:
+    - go test .\auth-service\... .\shared\...
