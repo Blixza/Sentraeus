@@ -9,10 +9,10 @@ import (
 
 // User represents a user in the system.
 type User struct {
-	ID             uuid.UUID
-	Email          string
-	HashedPassword string
-	CreatedAt      time.Time
+	ID             uuid.UUID `json:"id"`
+	Email          string    `json:"email"`
+	HashedPassword string    `json:"-"`
+	CreatedAt      time.Time `json:"createdAt"`
 }
 
 // Session represents a user session in the system.

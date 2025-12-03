@@ -2,11 +2,8 @@
 package http
 
 import (
-	"context"
 	"errors"
-	"fmt"
 	"net/http"
-	"time"
 
 	"github.com/go-playground/validator/v10"
 	"gitlab.crja72.ru/11-go/sentraeus/internal/middleware"
@@ -18,15 +15,6 @@ import (
 	"gitlab.crja72.ru/11-go/sentraeus/shared/logger"
 	"gitlab.crja72.ru/11-go/sentraeus/shared/response"
 	"go.uber.org/zap"
-)
-
-const (
-	// IdleTimeout defines the maximum amount of time to wait for the next request when keep-alives are enabled.
-	IdleTimeout = 120 * time.Second
-	// ReadTimeout defines the maximum duration for reading the entire request, including the body.
-	ReadTimeout = 10 * time.Second
-	// WriteTimeout defines the maximum duration before timing out writes of the response.
-	WriteTimeout = 10 * time.Second
 )
 
 // AuthService represents the HTTP transport layer for the authentication service.
@@ -49,7 +37,7 @@ func NewAuthService(authService service.AuthService, sessionService service.Sess
 	}
 }
 
-// RegisterRoutes registers the HTTP routes for the auth service.
+// RegisterRoutes registers the routes for the authentication service.
 func (s *AuthService) RegisterRoutes(router *http.ServeMux) {
 	router.HandleFunc("POST /auth/signup", httperror.HandleError(s.SignUp))
 	router.HandleFunc("POST /auth/login", httperror.HandleError(s.SignIn))
@@ -223,56 +211,6 @@ func (s *AuthService) RefreshJWT(w http.ResponseWriter, r *http.Request) error {
 
 		return httperror.ErrInternal
 	}
-
-	return nil
-}
-
-// Run starts the HTTP server on the specified address.
-func (s *AuthService) Run(ctx context.Context, addr string) error {
-	log := logger.FromCtx(ctx)
-
-	mux := http.NewServeMux()
-	s.RegisterRoutes(mux)
-	s.mux = mux
-
-	handler := middleware.Logger(log)(mux)
-
-	//nolint:exhaustruct
-	s.server = &http.Server{
-		Addr:         addr,
-		Handler:      handler,
-		ReadTimeout:  ReadTimeout,
-		WriteTimeout: WriteTimeout,
-		IdleTimeout:  IdleTimeout,
-	}
-
-	go func() {
-		log.Info("server started", zap.String("addr", addr))
-
-		err := s.server.ListenAndServe()
-		if err != nil && !errors.Is(err, http.ErrServerClosed) {
-			log.Error("app crashed", zap.Error(err))
-		}
-
-		log.Info("http server stopped ListenAndServe")
-	}()
-
-	return nil
-}
-
-// Shutdown gracefully shuts down the HTTP server.
-func (s *AuthService) Shutdown(ctx context.Context) error {
-	log := logger.FromCtx(ctx)
-	log.Info("shutting down http server gracefully")
-
-	err := s.server.Shutdown(ctx)
-	if err != nil {
-		log.Error("graceful shutdown failed", zap.Error(err))
-
-		return fmt.Errorf("failed to shutdown http server: %w", err)
-	}
-
-	log.Info("server stopped")
 
 	return nil
 }

@@ -16,6 +16,7 @@ import (
 	"gitlab.crja72.ru/11-go/sentraeus/internal/db"
 	"gitlab.crja72.ru/11-go/sentraeus/internal/repository"
 	"gitlab.crja72.ru/11-go/sentraeus/internal/service"
+	"gitlab.crja72.ru/11-go/sentraeus/internal/transport/http"
 	httpAuthService "gitlab.crja72.ru/11-go/sentraeus/internal/transport/http"
 	"gitlab.crja72.ru/11-go/sentraeus/shared/logger"
 	"go.uber.org/zap"
@@ -66,9 +67,16 @@ func Run() {
 
 	authService := service.NewAuthService(userService, cachedSessionService, cfg.PrivateJWTKey)
 
+	userHTTP := httpAuthService.NewUserService(userService, cachedSessionService)
+
 	authHTTP := httpAuthService.NewAuthService(authService, cachedSessionService)
 
-	err = authHTTP.Run(ctx, cfg.HTTP.Port)
+	transport := http.NewServer([]http.HTTPTransport{
+		authHTTP,
+		userHTTP,
+	})
+
+	err = transport.Run(ctx, cfg.HTTP.Port)
 	if err != nil {
 		panic(err)
 	}
@@ -80,7 +88,7 @@ func Run() {
 	ctx, cancel := context.WithTimeout(context.Background(), shutdownTimeout)
 	defer cancel()
 
-	err = authHTTP.Shutdown(ctx)
+	err = transport.Shutdown(ctx)
 	if err != nil {
 		log.Error("shutdown failed", zap.Error(err))
 	}
