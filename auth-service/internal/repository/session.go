@@ -26,6 +26,7 @@ type SessionRepository interface {
 	GetSessionByToken(ctx context.Context, token string) (model.Session, error)
 	DeleteSession(ctx context.Context, id uuid.UUID) error
 	ExtendSession(ctx context.Context, id uuid.UUID, amount time.Time) error
+	GetSessionByID(ctx context.Context, id uuid.UUID) (model.Session, error)
 }
 
 // PostgresSessionRepository is the PostgreSQL implementation of SessionRepository.
@@ -100,4 +101,29 @@ func (r *PostgresSessionRepository) ExtendSession(ctx context.Context, id uuid.U
 	}
 
 	return nil
+}
+
+// GetSessionByID retrieves a session by its ID.
+// Returns ErrSessionNotFound if the session does not exist.
+func (r *PostgresSessionRepository) GetSessionByID(ctx context.Context, id uuid.UUID) (model.Session, error) {
+	query := `SELECT id, user_id, session_token, created_at 
+			  FROM sessions WHERE id = $1`
+
+	var s model.Session
+
+	err := r.db.QueryRow(ctx, query, id).Scan(
+		&s.ID,
+		&s.UserID,
+		&s.HashedToken,
+		&s.CreatedAt,
+	)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return model.Session{}, ErrSessionNotFound
+		}
+
+		return model.Session{}, fmt.Errorf("PostgresSessionRepository.FindSessionByID: %w", err)
+	}
+
+	return s, nil
 }

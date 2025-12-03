@@ -17,8 +17,8 @@ type User struct {
 
 // Session represents a user session in the system.
 type Session struct {
-	ID          uuid.UUID
-	HashedToken string
-	UserID      uuid.UUID
-	CreatedAt   time.Time
+	ID          uuid.UUID `json:"id"`
+	HashedToken string    `json:"hashedToken"`
+	UserID      uuid.UUID `json:"userId"`
+	CreatedAt   time.Time `json:"createdAt"`
 }

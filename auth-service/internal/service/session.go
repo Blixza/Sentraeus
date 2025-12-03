@@ -51,6 +51,7 @@ type SessionService interface {
 	DestroySession(ctx context.Context, sessionID uuid.UUID) error
 	ExtendSession(ctx context.Context, sessionID uuid.UUID) error
 	GetSessionByToken(ctx context.Context, token string) (model.Session, error)
+	GetSessionByID(ctx context.Context, sessionID uuid.UUID) (model.Session, error)
 }
 
 // SessionServiceImpl is the implementation of SessionService.
@@ -121,6 +122,22 @@ func (s SessionServiceImpl) GetSessionByToken(ctx context.Context, token string)
 
 	if err != nil {
 		return model.Session{}, fmt.Errorf("failed to get session by token SessionServiceImpl.GetSessionByToken: %w", err)
+	}
+
+	return session, nil
+}
+
+// GetSessionByID retrieves a session by its ID.
+// Returns ErrSessionNotFound if the session does not exist.
+func (s SessionServiceImpl) GetSessionByID(ctx context.Context, sessionID uuid.UUID) (model.Session, error) {
+	session, err := s.sessionRepo.GetSessionByID(ctx, sessionID)
+
+	if errors.Is(err, repository.ErrSessionNotFound) {
+		return model.Session{}, ErrSessionNotFound
+	}
+
+	if err != nil {
+		return model.Session{}, fmt.Errorf("failed to get session by ID SessionServiceImpl.GetSessionByID: %w", err)
 	}
 
 	return session, nil

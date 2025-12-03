@@ -7,6 +7,7 @@ import (
 	"fmt"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"gitlab.crja72.ru/11-go/sentraeus/internal/model"
 )
@@ -29,6 +30,8 @@ type UserRepository interface {
 var (
 	// ErrUserNotFound is returned when a user is not found in the repository.
 	ErrUserNotFound = errors.New("user not found")
+	// ErrUserAlreadyExists is returned when trying to create a user that already exists.
+	ErrUserAlreadyExists = errors.New("user already exists")
 )
 
 // PostgresUserRepository is the PostgreSQL implementation of UserRepository.
@@ -49,6 +52,11 @@ func (r *PostgresUserRepository) CreateUser(ctx context.Context, user CreateUser
 
 	err := r.db.QueryRow(ctx, query, user.Email, user.HashedPassword).Scan(&id)
 	if err != nil {
+		var pgErr *pgconn.PgError
+		if errors.As(err, &pgErr) && pgErr.Code == "23505" {
+			return uuid.Nil, ErrUserAlreadyExists
+		}
+
 		return uuid.Nil, fmt.Errorf("failed to create user PostgresUserRepository.CreateUser: %w", err)
 	}
 

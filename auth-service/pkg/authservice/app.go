@@ -3,12 +3,15 @@ package authservice
 
 import (
 	"context"
+	"fmt"
+	"net"
 	"os"
 	"os/signal"
 	"syscall"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/redis/go-redis/v9"
 	"gitlab.crja72.ru/11-go/sentraeus/internal/config"
 	"gitlab.crja72.ru/11-go/sentraeus/internal/db"
 	"gitlab.crja72.ru/11-go/sentraeus/internal/repository"
@@ -31,18 +34,9 @@ func Run() {
 		panic(err)
 	}
 
-	var log *zap.Logger
-
-	if cfg.Env == "development" {
-		log, err = zap.NewDevelopment(zap.AddCaller())
-		if err != nil {
-			panic(err)
-		}
-	} else {
-		log, err = zap.NewProduction()
-		if err != nil {
-			panic(err)
-		}
+	log, err := initLogger(cfg.Env)
+	if err != nil {
+		panic(fmt.Sprintf("failed to initialize logger: %v", err))
 	}
 
 	ctx = logger.WithLogger(ctx, log)
@@ -54,15 +48,25 @@ func Run() {
 		panic(err)
 	}
 
-	userRepo := repository.NewPostgresUserRepository(pool)
-	sessionRepo := repository.NewPostgresSessionRepository(pool)
+	log.Debug("connected to postgres")
 
-	sessionService := service.NewSessionService(sessionRepo)
+	//nolint:exhaustruct
+	red := redis.NewClient(&redis.Options{
+		Addr: net.JoinHostPort(cfg.Redis.Host, cfg.Redis.Port),
+	})
+
+	log.Debug("connected to redis")
+
+	userRepo := repository.NewPostgresUserRepository(pool)
 	userService := service.NewUserService(userRepo)
 
-	authService := service.NewAuthService(userService, sessionService, cfg.PrivateJWTKey)
+	sessionRepo := repository.NewPostgresSessionRepository(pool)
+	sessionService := service.NewSessionService(sessionRepo)
+	cachedSessionService := service.NewSessionServiceCached(sessionService, red)
 
-	authHTTP := httpAuthService.NewAuthService(authService, sessionService)
+	authService := service.NewAuthService(userService, cachedSessionService, cfg.PrivateJWTKey)
+
+	authHTTP := httpAuthService.NewAuthService(authService, cachedSessionService)
 
 	err = authHTTP.Run(ctx, cfg.HTTP.Port)
 	if err != nil {
@@ -80,4 +84,25 @@ func Run() {
 	if err != nil {
 		log.Error("shutdown failed", zap.Error(err))
 	}
+}
+
+func initLogger(env string) (*zap.Logger, error) {
+	var (
+		log *zap.Logger
+		err error
+	)
+
+	if env == "development" {
+		log, err = zap.NewDevelopment(zap.AddCaller())
+		if err != nil {
+			return nil, fmt.Errorf("failed to initialize logger: %w", err)
+		}
+	} else {
+		log, err = zap.NewProduction()
+		if err != nil {
+			return nil, fmt.Errorf("failed to initialize logger: %w", err)
+		}
+	}
+
+	return log, nil
 }

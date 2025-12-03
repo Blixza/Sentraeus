@@ -110,3 +110,27 @@ func TestGetSessionByToken(t *testing.T) {
 	require.Equal(t, uuid.Max, session.ID)
 	require.Equal(t, hashedToken, session.HashedToken)
 }
+
+func TestGetSessionByID(t *testing.T) {
+	t.Parallel()
+
+	ctrl := gomock.NewController(t)
+	defer ctrl.Finish()
+
+	mockSessionRepo := mockrepo.NewMockSessionRepository(ctrl)
+	sessionService := service.NewSessionService(mockSessionRepo)
+
+	mockSessionRepo.EXPECT().
+		GetSessionByID(t.Context(), uuid.Max).
+		Times(1).
+		Return(
+			//nolint:exhaustruct
+			model.Session{ID: uuid.Max},
+			nil,
+		)
+
+	session, err := sessionService.GetSessionByID(t.Context(), uuid.Max)
+
+	require.NoError(t, err)
+	require.Equal(t, uuid.Max, session.ID)
+}

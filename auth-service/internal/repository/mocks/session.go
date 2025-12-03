@@ -86,6 +86,21 @@ func (mr *MockSessionRepositoryMockRecorder) ExtendSession(ctx, id, amount any) 
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ExtendSession", reflect.TypeOf((*MockSessionRepository)(nil).ExtendSession), ctx, id, amount)
 }
 
+// GetSessionByID mocks base method.
+func (m *MockSessionRepository) GetSessionByID(ctx context.Context, id uuid.UUID) (model.Session, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "GetSessionByID", ctx, id)
+	ret0, _ := ret[0].(model.Session)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// GetSessionByID indicates an expected call of GetSessionByID.
+func (mr *MockSessionRepositoryMockRecorder) GetSessionByID(ctx, id any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetSessionByID", reflect.TypeOf((*MockSessionRepository)(nil).GetSessionByID), ctx, id)
+}
+
 // GetSessionByToken mocks base method.
 func (m *MockSessionRepository) GetSessionByToken(ctx context.Context, token string) (model.Session, error) {
 	m.ctrl.T.Helper()

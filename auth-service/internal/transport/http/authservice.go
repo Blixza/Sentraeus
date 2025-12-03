@@ -10,6 +10,7 @@ import (
 
 	"github.com/go-playground/validator/v10"
 	"gitlab.crja72.ru/11-go/sentraeus/internal/middleware"
+	"gitlab.crja72.ru/11-go/sentraeus/internal/repository"
 	"gitlab.crja72.ru/11-go/sentraeus/internal/service"
 	"gitlab.crja72.ru/11-go/sentraeus/internal/validate"
 	"gitlab.crja72.ru/11-go/sentraeus/shared/httperror"
@@ -97,11 +98,15 @@ func (s *AuthService) SignUp(w http.ResponseWriter, r *http.Request) error {
 		Password: data.Password,
 	})
 	if err != nil {
+		log.Error("failed to register user", zap.Error(err), zap.String("email", data.Email))
+
 		if errors.Is(err, service.ErrWrongPassword) {
 			return httperror.ErrUnauthorized
 		}
 
-		log.Error("failed to register user", zap.Error(err))
+		if errors.Is(err, repository.ErrUserAlreadyExists) {
+			return httperror.NewHTTPError(http.StatusConflict, "user with this email already exists", nil)
+		}
 
 		return httperror.ErrInternal
 	}
@@ -118,7 +123,7 @@ func (s *AuthService) SignUp(w http.ResponseWriter, r *http.Request) error {
 
 	err = httputil.WriteJSON(w, response.Created("User registered successfully", nil))
 	if err != nil {
-		log.Error("failed to write json", zap.Error(err))
+		log.Error("failed to write json", zap.Error(err), zap.String("email", data.Email))
 
 		return httperror.ErrInternal
 	}
@@ -141,7 +146,7 @@ func (s *AuthService) SignIn(w http.ResponseWriter, r *http.Request) error {
 
 	err := httputil.ReadJSON(r, &data)
 	if err != nil {
-		log.Error("failed to read json", zap.Error(err))
+		log.Error("failed to read json", zap.Error(err), zap.String("email", data.Email))
 
 		return httperror.ErrBadRequest
 	}
@@ -168,7 +173,7 @@ func (s *AuthService) SignIn(w http.ResponseWriter, r *http.Request) error {
 			return httperror.NewHTTPError(http.StatusUnauthorized, "invalid email or password", nil)
 		}
 
-		log.Error("failed to login user", zap.Error(err))
+		log.Error("failed to login user", zap.Error(err), zap.String("email", data.Email))
 
 		return httperror.ErrInternal
 	}
@@ -185,7 +190,7 @@ func (s *AuthService) SignIn(w http.ResponseWriter, r *http.Request) error {
 
 	err = httputil.WriteJSON(w, response.Ok("Ok", nil))
 	if err != nil {
-		log.Error("failed to write json", zap.Error(err))
+		log.Error("failed to write json", zap.Error(err), zap.String("email", data.Email))
 
 		return httperror.ErrInternal
 	}
@@ -203,18 +208,18 @@ func (s *AuthService) RefreshJWT(w http.ResponseWriter, r *http.Request) error {
 		return httperror.ErrUnauthorized
 	}
 
-	log.Debug("New request", zap.Any("user_id", session.UserID), zap.Any("session", session))
+	log.Debug("refresh jwt", zap.Any("user_id", session.UserID))
 
 	token, err := s.authService.CreateJWTToken(ctx, session.UserID)
 	if err != nil {
-		log.Error("failed to refresh jwt", zap.Error(err))
+		log.Error("failed to refresh jwt", zap.Error(err), zap.Any("user_id", session.UserID))
 
 		return httperror.ErrInternal
 	}
 
 	err = httputil.WriteJSON(w, response.Ok("Ok", map[string]string{"token": token}))
 	if err != nil {
-		log.Error("failed to write json", zap.Error(err))
+		log.Error("failed to write json", zap.Error(err), zap.Any("user_id", session.UserID))
 
 		return httperror.ErrInternal
 	}
