@@ -1,6 +1,7 @@
 stages:
   - lint
   - test
+  - test-e2e-auth
 
 lint:
   services:
