@@ -8,7 +8,7 @@ default:
 variables:
   GOPATH: "/go"
 
-.stages:
+stages:
   - lint
   - test
 
