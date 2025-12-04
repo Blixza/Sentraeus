@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
+	"errors"
 	"testing"
 	"testing/synctest"
 	"time"
@@ -11,10 +12,23 @@ import (
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/require"
 	"gitlab.crja72.ru/11-go/sentraeus/internal/model"
+	"gitlab.crja72.ru/11-go/sentraeus/internal/repository"
 	mockrepo "gitlab.crja72.ru/11-go/sentraeus/internal/repository/mocks"
 	"gitlab.crja72.ru/11-go/sentraeus/internal/service"
 	"go.uber.org/mock/gomock"
 )
+
+var errExtendSessionFailed = errors.New("failed to extend session")
+var errCreateSessionFailed = errors.New("failed to create session")
+var errDeleteSessionFailed = errors.New("failed to delete session")
+
+func TestGenerateSecureRandomString(t *testing.T) {
+	t.Parallel()
+
+	s, err := service.GenerateSecureRandomString(16)
+	require.NoError(t, err)
+	require.Len(t, s, 32)
+}
 
 func TestCreateSession(t *testing.T) {
 	t.Parallel()
@@ -42,6 +56,27 @@ func TestCreateSession(t *testing.T) {
 	require.NotEmpty(t, token)
 }
 
+func TestFailedCreateSession(t *testing.T) {
+	t.Parallel()
+
+	ctrl := gomock.NewController(t)
+	defer ctrl.Finish()
+
+	mockSessionRepo := mockrepo.NewMockSessionRepository(ctrl)
+	sessionService := service.NewSessionService(mockSessionRepo)
+
+	mockSessionRepo.EXPECT().
+		CreateSession(t.Context(), gomock.AssignableToTypeOf(
+			//nolint:exhaustruct
+			model.Session{},
+		)).
+		Times(1).Return(uuid.Nil, errCreateSessionFailed)
+
+	_, err := sessionService.CreateSession(t.Context(), uuid.Max)
+
+	require.Error(t, err)
+}
+
 func TestDestroySession(t *testing.T) {
 	t.Parallel()
 
@@ -56,6 +91,22 @@ func TestDestroySession(t *testing.T) {
 	err := sessionService.DestroySession(t.Context(), uuid.Max)
 
 	require.NoError(t, err)
+}
+
+func TestFailedDestroySession(t *testing.T) {
+	t.Parallel()
+
+	ctrl := gomock.NewController(t)
+	defer ctrl.Finish()
+
+	mockSessionRepo := mockrepo.NewMockSessionRepository(ctrl)
+	sessionService := service.NewSessionService(mockSessionRepo)
+
+	mockSessionRepo.EXPECT().DeleteSession(t.Context(), uuid.Max).Times(1).Return(errDeleteSessionFailed)
+
+	err := sessionService.DestroySession(t.Context(), uuid.Max)
+
+	require.Error(t, err)
 }
 
 func TestExtendSession(t *testing.T) {
@@ -80,6 +131,22 @@ func TestExtendSession(t *testing.T) {
 
 		require.NoError(t, err)
 	})
+}
+
+func TestFailedExtendSession(t *testing.T) {
+	t.Parallel()
+
+	ctrl := gomock.NewController(t)
+	defer ctrl.Finish()
+
+	mockSessionRepo := mockrepo.NewMockSessionRepository(ctrl)
+	sessionService := service.NewSessionService(mockSessionRepo)
+
+	mockSessionRepo.EXPECT().ExtendSession(t.Context(), uuid.Max, gomock.Any()).Times(1).Return(errExtendSessionFailed)
+
+	err := sessionService.ExtendSession(t.Context(), uuid.Max)
+
+	require.Error(t, err)
 }
 
 func TestGetSessionByToken(t *testing.T) {
@@ -111,6 +178,52 @@ func TestGetSessionByToken(t *testing.T) {
 	require.Equal(t, hashedToken, session.HashedToken)
 }
 
+func TestFailedGetSessionByTokenSessionNotFound(t *testing.T) {
+	t.Parallel()
+
+	ctrl := gomock.NewController(t)
+	defer ctrl.Finish()
+
+	mockSessionRepo := mockrepo.NewMockSessionRepository(ctrl)
+	sessionService := service.NewSessionService(mockSessionRepo)
+
+	mockSessionRepo.EXPECT().
+		GetSessionByToken(t.Context(), gomock.Any()).
+		Times(1).
+		Return(
+			//nolint:exhaustruct
+			model.Session{},
+			repository.ErrSessionNotFound,
+		)
+
+	_, err := sessionService.GetSessionByToken(t.Context(), "123")
+
+	require.Error(t, err)
+}
+
+func TestFailedGetSessionByToken(t *testing.T) {
+	t.Parallel()
+
+	ctrl := gomock.NewController(t)
+	defer ctrl.Finish()
+
+	mockSessionRepo := mockrepo.NewMockSessionRepository(ctrl)
+	sessionService := service.NewSessionService(mockSessionRepo)
+
+	mockSessionRepo.EXPECT().
+		GetSessionByToken(t.Context(), gomock.Any()).
+		Times(1).
+		Return(
+			//nolint:exhaustruct
+			model.Session{},
+			repository.ErrSessionNotFound,
+		)
+
+	_, err := sessionService.GetSessionByToken(t.Context(), "123")
+
+	require.Error(t, err)
+}
+
 func TestGetSessionByID(t *testing.T) {
 	t.Parallel()
 
@@ -133,4 +246,50 @@ func TestGetSessionByID(t *testing.T) {
 
 	require.NoError(t, err)
 	require.Equal(t, uuid.Max, session.ID)
+}
+
+func TestFailedGetSessionByID(t *testing.T) {
+	t.Parallel()
+
+	ctrl := gomock.NewController(t)
+	defer ctrl.Finish()
+
+	mockSessionRepo := mockrepo.NewMockSessionRepository(ctrl)
+	sessionService := service.NewSessionService(mockSessionRepo)
+
+	mockSessionRepo.EXPECT().
+		GetSessionByID(t.Context(), uuid.Max).
+		Times(1).
+		Return(
+			//nolint:exhaustruct
+			model.Session{},
+			repository.ErrSessionNotFound,
+		)
+
+	_, err := sessionService.GetSessionByID(t.Context(), uuid.Max)
+
+	require.Error(t, err)
+}
+
+func TestFailedGetSessionByIDNotFound(t *testing.T) {
+	t.Parallel()
+
+	ctrl := gomock.NewController(t)
+	defer ctrl.Finish()
+
+	mockSessionRepo := mockrepo.NewMockSessionRepository(ctrl)
+	sessionService := service.NewSessionService(mockSessionRepo)
+
+	mockSessionRepo.EXPECT().
+		GetSessionByID(t.Context(), uuid.Max).
+		Times(1).
+		Return(
+			//nolint:exhaustruct
+			model.Session{},
+			repository.ErrSessionNotFound,
+		)
+
+	_, err := sessionService.GetSessionByID(t.Context(), uuid.Max)
+
+	require.Error(t, err)
 }
