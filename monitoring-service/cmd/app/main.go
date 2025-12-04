@@ -16,12 +16,13 @@ import (
 )
 
 /**
-* TODO бот
+* TODO бот.
  */
 type TelegramNotifier struct{}
 
 func (t *TelegramNotifier) Notify(serviceName string, status string) error {
 	log.Printf("Telegram notify: %s is %s", serviceName, status)
+
 	return nil
 }
 

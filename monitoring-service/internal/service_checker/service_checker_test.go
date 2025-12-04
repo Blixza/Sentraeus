@@ -1,4 +1,4 @@
-package usecase
+package usecase_test
 
 import (
 	"context"
@@ -9,6 +9,7 @@ import (
 	"monitoring_service/internal/domain/service"
 	statushistory "monitoring_service/internal/domain/status_history"
 	"monitoring_service/internal/logger"
+	usecase "monitoring_service/internal/service_checker"
 	"testing"
 	"time"
 
@@ -28,6 +29,7 @@ func (m *MockServiceRepo) GetByID(id uuid.UUID) (*service.Service, error) {
 			return s, nil
 		}
 	}
+
 	return nil, errors.New("not found")
 }
 func (m *MockServiceRepo) Update(s *service.Service) error         { return nil }
@@ -40,6 +42,7 @@ type MockHistoryRepo struct {
 
 func (m *MockHistoryRepo) Create(h *statushistory.ServiceStatusHistory) error {
 	m.Histories = append(m.Histories, h)
+
 	return nil
 }
 func (m *MockHistoryRepo) ListServices(service uuid.UUID, since time.Time) ([]*statushistory.ServiceStatusHistory, error) {
@@ -54,6 +57,7 @@ type MockNotifier struct {
 func (m *MockNotifier) Notify(serviceName string, status statushistory.Status, msg string) error {
 	m.LastService = serviceName
 	m.LastStatus = status
+
 	return nil
 }
 
@@ -72,8 +76,8 @@ func TestServiceChecker_CheckAll(t *testing.T) {
 
 	serviceRepo := postgres.NewServiceRepo(db)
 	historyRepo := postgres.NewStatusHistoryPool(db)
-	
-	checker := New(serviceRepo, historyRepo, nil)
+
+	checker := usecase.New(serviceRepo, historyRepo, nil)
 
 	services, err := serviceRepo.ListActive(ctx)
 	if err != nil {

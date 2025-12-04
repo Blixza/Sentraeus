@@ -43,6 +43,7 @@ func (c *ServiceChecker) CheckAll(ctx context.Context) {
 	services, err := c.ServiceRepo.ListActive(ctx)
 	if err != nil {
 		log.Println("failed to list active services: ", err)
+
 		return
 	}
 
@@ -50,8 +51,10 @@ func (c *ServiceChecker) CheckAll(ctx context.Context) {
 
 	for _, s := range services {
 		wg.Add(1)
+
 		go func(s *service.Service) {
 			defer wg.Done()
+
 			c.checkService(ctx, s)
 		}(s)
 	}
@@ -63,6 +66,7 @@ func (c *ServiceChecker) checkService(ctx context.Context, s *service.Service) {
 	start := time.Now()
 	httpStatus := 0
 	status := statushistory.StatusUp
+
 	var respTime int
 
 	client := &http.Client{Timeout: time.Duration(s.Timeout) * time.Second}
@@ -76,7 +80,9 @@ func (c *ServiceChecker) checkService(ctx context.Context, s *service.Service) {
 			log.Printf("%s: request error: %v", s.Name, err)
 		} else {
 			defer resp.Body.Close()
+
 			respTime = int(time.Since(start).Milliseconds())
+
 			httpStatus = resp.StatusCode
 			if resp.StatusCode == s.ExpectedStatus {
 				status = statushistory.StatusUp

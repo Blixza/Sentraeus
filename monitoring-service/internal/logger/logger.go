@@ -11,8 +11,10 @@ type ctxLogger struct{}
 var globalLogger *zap.Logger
 
 func Init(environment string) *zap.Logger {
-	var log *zap.Logger
-	var err error
+	var (
+		log *zap.Logger
+		err error
+	)
 
 	if environment == "prod" {
 		log, err = zap.NewProduction(zap.AddStacktrace(zap.PanicLevel))
@@ -50,5 +52,6 @@ func Global() *zap.Logger {
 	if globalLogger != nil {
 		return globalLogger
 	}
+
 	return zap.L()
 }
