@@ -3,6 +3,9 @@ stages:
   - test
 
 lint:
+  services:
+    - postgres
+    - redis
   stage: lint
   image: golang:alpine
   before_script:
@@ -11,7 +14,7 @@ lint:
     - go env -w GOEXPERIMENT=jsonv2
     - curl -sSfL https://raw.githubusercontent.com/golangci/golangci-lint/HEAD/install.sh | sh -s -- -b $(go env GOPATH)/bin v2.6.2
   script:
-    - golangci-lint run ./auth-service/... ./shared/...
+    - golangci-lint run ./auth-service/... ./shared/... ./monitoring-service/...
 test:
   stage: test
   image: golang:alpine
@@ -20,4 +23,29 @@ test:
     - go mod download
     - go env -w GOEXPERIMENT=jsonv2
   script:
-    - go test ./auth-service/... ./shared/...
+    - go test ./auth-service/... ./shared/... ./monitoring-service/...
+test-e2e-auth:
+  stage: test-authservice
+  image: golang:alpine
+  services:
+    - redis
+    - postgres
+  variables:
+    ENV: development
+
+    POSTGRES_HOST: postgres
+    POSTGRES_PORT: 5432
+    POSTGRES_USER: postgres
+    POSTGRES_PASSWORD: password
+    POSTGRES_DB: postgres
+
+    REDIS_HOST: redis
+    REDIS_PORT: 6379
+
+    HTTP_PORT: 8080
+  before_script:
+    - apk add --no-cache bash git curl
+    - go mod download
+    - go env -w GOEXPERIMENT=jsonv2
+  script:
+    - go test ./auth-service/...
