@@ -23,6 +23,11 @@ lint-shared:
   variables:
     DIR: ./shared
 
+lint-monitoringservice:
+  extends: .lint-job
+  variables:
+    DIR: ./monitoring-service
+
 .test-job:
   stage: test
   image: golang:alpine
