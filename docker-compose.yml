@@ -1,0 +1,23 @@
+services:
+  postgres-authservice:
+    image: postgres:alpine
+    env_file:
+      - config/.authservice.env
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_authservice_data:/var/lib/postgresql/data
+    restart: unless-stopped
+  redis-authservice:
+    image: redis:alpine
+    env_file:
+      - config/.authservice.env
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_authservice_data:/data
+    restart: unless-stopped
+
+volumes:
+  postgres_authservice_data:
+  redis_authservice_data:
