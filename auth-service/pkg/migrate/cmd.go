@@ -26,14 +26,14 @@ func Run() {
 
 	flag.Parse()
 
-	var cfg config.AuthServiceConfig
+	var cfg config.DatabaseConfig
 
 	err := config.LoadConfig("./config/.env", &cfg)
 	if err != nil {
 		panic(err)
 	}
 
-	dsn := db.GetMigrationDSN(cfg.Postgres)
+	dsn := db.GetMigrationDSN(cfg)
 
 	m, err := migrate.New(
 		"file://migrations",

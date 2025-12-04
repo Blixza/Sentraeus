@@ -40,5 +40,6 @@ test-e2e-auth:
     - apk add --no-cache bash git curl
     - go mod download
     - go env -w GOEXPERIMENT=jsonv2
+    - go run ./auth-service/cmd/migrate/main.go -command=up
   script:
     - go test ./auth-service/...
