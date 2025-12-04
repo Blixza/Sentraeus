@@ -18,14 +18,10 @@ type UserService struct {
 	validator      *validate.Validator
 	userService    service.UserService
 	sessionService service.SessionService
-
-	server *http.Server
-	mux    *http.ServeMux
 }
 
 // NewUserService creates a new user service.
 func NewUserService(userService service.UserService, sessionService service.SessionService) *UserService {
-	//nolint:exhaustruct
 	return &UserService{
 		validator:      validate.New(),
 		userService:    userService,

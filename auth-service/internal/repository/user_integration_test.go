@@ -12,9 +12,13 @@ import (
 	"gitlab.crja72.ru/11-go/sentraeus/internal/repository"
 )
 
+//nolint:gochecknoglobals
 var testDB *pgxpool.Pool
 
+//nolint:gochecknoglobals
 var userEmail = "admin@admin.admin"
+
+//nolint:gochecknoglobals
 var userRassword = "admin"
 
 func setupTestDB(t *testing.T) *pgxpool.Pool {
@@ -25,12 +29,14 @@ func setupTestDB(t *testing.T) *pgxpool.Pool {
 	}
 
 	var cfg config.DatabaseConfig
+
 	err := config.LoadConfig("./config/.env", &cfg)
 	if err != nil {
 		t.Fatalf("failed to load config: %v", err)
 	}
 
 	connStr := db.GetDSN(cfg)
+
 	dbConn, err := pgxpool.New(context.Background(), connStr)
 	if err != nil {
 		t.Fatalf("failed to connect to test db: %v", err)
@@ -48,6 +54,7 @@ func cleanupUsers(t *testing.T, dbConn *pgxpool.Pool) {
 	require.NoError(t, err)
 }
 
+//nolint:paralleltest
 func TestCreateUser(t *testing.T) {
 	dbConn := setupTestDB(t)
 
@@ -66,6 +73,7 @@ func TestCreateUser(t *testing.T) {
 	cleanupUsers(t, dbConn)
 }
 
+//nolint:paralleltest
 func TestFindUserByEmail(t *testing.T) {
 	dbConn := setupTestDB(t)
 
@@ -86,6 +94,7 @@ func TestFindUserByEmail(t *testing.T) {
 	cleanupUsers(t, dbConn)
 }
 
+//nolint:paralleltest
 func TestFindUserByID(t *testing.T) {
 	dbConn := setupTestDB(t)
 

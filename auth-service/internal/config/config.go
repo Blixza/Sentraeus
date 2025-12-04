@@ -52,13 +52,17 @@ type HTTPConfig struct {
 
 // LoadConfig loads the configuration from the specified file path or environment variables.
 func LoadConfig(path string, cfg any) error {
-	if err := cleanenv.ReadConfig(path, cfg); err != nil {
+	err := cleanenv.ReadConfig(path, cfg)
+	if err != nil {
 		if os.IsNotExist(err) {
-			if errEnv := cleanenv.ReadEnv(cfg); errEnv != nil {
+			errEnv := cleanenv.ReadEnv(cfg)
+			if errEnv != nil {
 				return fmt.Errorf("failed to load config: no file found and env not set: %w", errEnv)
 			}
+
 			return nil
 		}
+
 		return fmt.Errorf("failed to read config file: %w", err)
 	}
 
