@@ -23,6 +23,7 @@ const (
 // Run executes the database migration commands based on the provided flags.
 func Run() {
 	command := flag.String("command", "", "command name")
+	source := flag.String("source", "file://migrations", "migration source")
 
 	flag.Parse()
 
@@ -36,7 +37,7 @@ func Run() {
 	dsn := db.GetMigrationDSN(cfg)
 
 	m, err := migrate.New(
-		"file://migrations",
+		*source,
 		dsn,
 	)
 	if err != nil {
