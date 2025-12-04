@@ -21,16 +21,19 @@ const (
 	WriteTimeout = 10 * time.Second
 )
 
-type HTTPTransport interface {
+// Transport defines the interface for HTTP transport services.
+type Transport interface {
 	RegisterRoutes(router *http.ServeMux)
 }
 
+// Server represents the HTTP server.
 type Server struct {
 	server *http.Server
 	mux    *http.ServeMux
 }
 
-func NewServer(services []HTTPTransport) *Server {
+// NewServer creates a new HTTP server with the provided services.
+func NewServer(services []Transport) *Server {
 	//nolint:exhaustruct
 	s := &Server{
 		mux: http.NewServeMux(),
@@ -43,6 +46,7 @@ func NewServer(services []HTTPTransport) *Server {
 	return s
 }
 
+// Run starts the http server.
 func (s *Server) Run(ctx context.Context, addr string) error {
 	log := logger.FromCtx(ctx)
 
@@ -71,6 +75,7 @@ func (s *Server) Run(ctx context.Context, addr string) error {
 	return nil
 }
 
+// Shutdown gracefully shuts down the http server.
 func (s *Server) Shutdown(ctx context.Context) error {
 	log := logger.FromCtx(ctx)
 	log.Info("shutting down http server gracefully")

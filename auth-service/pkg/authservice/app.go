@@ -17,7 +17,6 @@ import (
 	"gitlab.crja72.ru/11-go/sentraeus/internal/repository"
 	"gitlab.crja72.ru/11-go/sentraeus/internal/service"
 	"gitlab.crja72.ru/11-go/sentraeus/internal/transport/http"
-	httpAuthService "gitlab.crja72.ru/11-go/sentraeus/internal/transport/http"
 	"gitlab.crja72.ru/11-go/sentraeus/shared/logger"
 	"go.uber.org/zap"
 )
@@ -25,6 +24,8 @@ import (
 const shutdownTimeout = 10 * time.Second
 
 // Run initializes and starts the auth-service application.
+//
+//nolint:funlen
 func Run() {
 	ctx := context.Background()
 
@@ -67,11 +68,11 @@ func Run() {
 
 	authService := service.NewAuthService(userService, cachedSessionService, cfg.PrivateJWTKey)
 
-	userHTTP := httpAuthService.NewUserService(userService, cachedSessionService)
+	userHTTP := http.NewUserService(userService, cachedSessionService)
 
-	authHTTP := httpAuthService.NewAuthService(authService, cachedSessionService)
+	authHTTP := http.NewAuthService(authService, cachedSessionService)
 
-	transport := http.NewServer([]http.HTTPTransport{
+	transport := http.NewServer([]http.Transport{
 		authHTTP,
 		userHTTP,
 	})

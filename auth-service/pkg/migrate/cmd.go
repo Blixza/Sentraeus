@@ -23,20 +23,21 @@ const (
 // Run executes the database migration commands based on the provided flags.
 func Run() {
 	command := flag.String("command", "", "command name")
+	source := flag.String("source", "file://migrations", "migration source")
 
 	flag.Parse()
 
-	var cfg config.AuthServiceConfig
+	var cfg config.DatabaseConfig
 
 	err := config.LoadConfig("./config/.env", &cfg)
 	if err != nil {
 		panic(err)
 	}
 
-	dsn := db.GetMigrationDSN(cfg.Postgres)
+	dsn := db.GetMigrationDSN(cfg)
 
 	m, err := migrate.New(
-		"file://migrations",
+		*source,
 		dsn,
 	)
 	if err != nil {

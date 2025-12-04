@@ -3,6 +3,7 @@ package config
 
 import (
 	"fmt"
+	"os"
 
 	"github.com/ilyakaznacheev/cleanenv"
 )
@@ -51,16 +52,18 @@ type HTTPConfig struct {
 
 // LoadConfig loads the configuration from the specified file path or environment variables.
 func LoadConfig(path string, cfg any) error {
-	var err error
-
-	if path == "" {
-		err = cleanenv.ReadEnv(cfg)
-	} else {
-		err = cleanenv.ReadConfig(path, cfg)
-	}
-
+	err := cleanenv.ReadConfig(path, cfg)
 	if err != nil {
-		return fmt.Errorf("failed to load config: %w", err)
+		if os.IsNotExist(err) {
+			errEnv := cleanenv.ReadEnv(cfg)
+			if errEnv != nil {
+				return fmt.Errorf("failed to load config: no file found and env not set: %w", errEnv)
+			}
+
+			return nil
+		}
+
+		return fmt.Errorf("failed to read config file: %w", err)
 	}
 
 	return nil

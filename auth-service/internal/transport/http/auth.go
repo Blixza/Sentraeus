@@ -22,14 +22,10 @@ type AuthService struct {
 	validator      *validate.Validator
 	authService    service.AuthService
 	sessionService service.SessionService
-
-	server *http.Server
-	mux    *http.ServeMux
 }
 
 // NewAuthService creates a new instance of AuthService.
 func NewAuthService(authService service.AuthService, sessionService service.SessionService) *AuthService {
-	//nolint:exhaustruct
 	return &AuthService{
 		validator:      validate.New(),
 		authService:    authService,
