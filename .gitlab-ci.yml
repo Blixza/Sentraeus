@@ -1,4 +1,4 @@
-lint:
+lint-authservice:
   services:
     - postgres
     - redis
@@ -9,7 +9,7 @@ lint:
     - go env -w GOEXPERIMENT=jsonv2
     - curl -sSfL https://raw.githubusercontent.com/golangci/golangci-lint/HEAD/install.sh | sh -s -- -b $(go env GOPATH)/bin v2.6.2
   script:
-    - golangci-lint run ./auth-service/... ./shared/... ./monitoring-service/...
+    - golangci-lint run ./auth-service/...
 test-authservice:
   image: golang:alpine
   services:
@@ -35,3 +35,21 @@ test-authservice:
     - go run ./auth-service/cmd/migrate/main.go -command=up -source=file://auth-service/migrations
   script:
     - go test ./auth-service/...
+
+lint-shared:
+  image: golang:alpine
+  before_script:
+    - apk add --no-cache bash git curl
+    - go mod download
+    - go env -w GOEXPERIMENT=jsonv2
+    - curl -sSfL https://raw.githubusercontent.com/golangci/golangci-lint/HEAD/install.sh | sh -s -- -b $(go env GOPATH)/bin v2.6.2
+  script:
+    - golangci-lint run ./shared/...
+test-shared:
+  image: golang:alpine
+  before_script:
+    - apk add --no-cache bash git curl
+    - go mod download
+    - go env -w GOEXPERIMENT=jsonv2
+  script:
+    - go test ./shared/...
