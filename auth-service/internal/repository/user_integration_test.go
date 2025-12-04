@@ -49,7 +49,6 @@ func cleanupUsers(t *testing.T, dbConn *pgxpool.Pool) {
 }
 
 func TestCreateUser(t *testing.T) {
-	t.Parallel()
 	dbConn := setupTestDB(t)
 
 	userRepo := repository.NewPostgresUserRepository(dbConn)
@@ -68,7 +67,6 @@ func TestCreateUser(t *testing.T) {
 }
 
 func TestFindUserByEmail(t *testing.T) {
-	t.Parallel()
 	dbConn := setupTestDB(t)
 
 	userRepo := repository.NewPostgresUserRepository(dbConn)
@@ -89,17 +87,16 @@ func TestFindUserByEmail(t *testing.T) {
 }
 
 func TestFindUserByID(t *testing.T) {
-	t.Parallel()
 	dbConn := setupTestDB(t)
 
 	userRepo := repository.NewPostgresUserRepository(dbConn)
-	_, err := userRepo.CreateUser(t.Context(), repository.CreateUserPayload{
+	id, err := userRepo.CreateUser(t.Context(), repository.CreateUserPayload{
 		Email:          userEmail,
 		HashedPassword: userRassword,
 	})
 	require.NoError(t, err)
 
-	user, err := userRepo.FindUserByID(t.Context(), uuid.New())
+	user, err := userRepo.FindUserByID(t.Context(), id)
 	if err != nil {
 		t.Errorf("failed to find user: %v", err)
 	}
