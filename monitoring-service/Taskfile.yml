@@ -1,0 +1,14 @@
+version: "3"
+
+tasks:
+  migrate:
+    env:
+      DATABASE_URL: "1"
+    cmds:
+      - "echo {{.DATABASE_URL}}"
+    silent: true
+  run:
+    cmds:
+      - go run cmd/app/main.go
+    silent: true
+    
