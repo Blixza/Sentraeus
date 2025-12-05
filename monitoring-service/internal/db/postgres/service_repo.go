@@ -27,8 +27,28 @@ func NewServiceRepo(db *pgxpool.Pool) *ServiceRepo {
 // Create creates a new service in the database.
 func (r *ServiceRepo) Create(ctx context.Context, s *service.Service) error {
 	query := r.sb.Insert("services").
-		Columns("id", "project_id", "name", "url", "method", "expected_status", "interval", "retry_count", "timeout", "active").
-		Values(s.ID, s.ProjectID, s.Name, s.URL, s.Method, s.ExpectedStatus, s.Interval, s.RetryCount, s.Timeout, s.Active)
+		Columns("id",
+			"project_id",
+			"name",
+			"url",
+			"method",
+			"expected_status",
+			"interval",
+			"retry_count",
+			"timeout",
+			"active",
+		).
+		Values(s.ID,
+			s.ProjectID,
+			s.Name,
+			s.URL,
+			s.Method,
+			s.ExpectedStatus,
+			s.Interval,
+			s.RetryCount,
+			s.Timeout,
+			s.Active,
+		)
 
 	sqlStr, args, err := query.ToSql()
 	if err != nil {
@@ -84,8 +104,18 @@ func (r *ServiceRepo) Delete(ctx context.Context, s *service.Service) error {
 }
 
 // ListActive returns a list of all active services.
-func (r *ServiceRepo) ListActive(ctx context.Context) ([]*service.Service, error) {
-	query := r.sb.Select("id", "project_id", "name", "url", "method", "expected_status", "interval", "retry_count", "timeout", "active").
+func (r *ServiceRepo) ListActive(ctx context.Context) ([]service.Service, error) {
+	query := r.sb.Select("id",
+		"project_id",
+		"name",
+		"url",
+		"method",
+		"expected_status",
+		"interval",
+		"retry_count",
+		"timeout",
+		"active",
+	).
 		From("services").
 		Where(sq.Eq{"active": true})
 
@@ -100,12 +130,23 @@ func (r *ServiceRepo) ListActive(ctx context.Context) ([]*service.Service, error
 	}
 	defer rows.Close()
 
-	var services []*service.Service
+	var services []service.Service
 
 	for rows.Next() {
-		s := &service.Service{}
+		//nolint:exhaustruct
+		s := service.Service{}
 
-		err := rows.Scan(&s.ID, &s.ProjectID, &s.Name, &s.URL, &s.Method, &s.ExpectedStatus, &s.Interval, &s.RetryCount, &s.Timeout, &s.Active)
+		err := rows.Scan(
+			&s.ID,
+			&s.ProjectID,
+			&s.Name,
+			&s.URL,
+			&s.Method,
+			&s.ExpectedStatus,
+			&s.Interval,
+			&s.RetryCount,
+			&s.Timeout,
+			&s.Active)
 		if err != nil {
 			return nil, fmt.Errorf("failed to scan ServiceRepo.ListActive: %w", err)
 		}

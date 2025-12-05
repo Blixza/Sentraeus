@@ -1,3 +1,4 @@
+// Package main is the entry point for the monitoring service application.
 package main
 
 import (
@@ -15,9 +16,11 @@ import (
 	"go.uber.org/zap"
 )
 
-/**
-* TODO бот.
- */
+/*
+TelegramNotifier
+Telegram bot notifier.
+Not implemented.
+*/
 type TelegramNotifier struct{}
 
 func (t *TelegramNotifier) Notify(serviceName string, status string) error {

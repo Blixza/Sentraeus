@@ -1,3 +1,4 @@
+// Package logger provides logging functionality.
 package logger
 
 import (
@@ -8,8 +9,11 @@ import (
 
 type ctxLogger struct{}
 
+//nolint:gochecknoglobals
 var globalLogger *zap.Logger
 
+// Init initializes the logger.
+// if environment is not provided, it defaults to development mode.
 func Init(environment string) *zap.Logger {
 	var (
 		log *zap.Logger
@@ -32,11 +36,13 @@ func Init(environment string) *zap.Logger {
 	return log
 }
 
+// ContextWithLogger returns a new context with the given logger.
 func ContextWithLogger(ctx context.Context, l *zap.Logger) context.Context {
 	return context.WithValue(ctx, ctxLogger{}, l)
 }
 
-func LoggerFromContext(ctx context.Context) *zap.Logger {
+// FromContext returns the logger from the context.
+func FromContext(ctx context.Context) *zap.Logger {
 	if l, ok := ctx.Value(ctxLogger{}).(*zap.Logger); ok {
 		return l
 	}
@@ -48,6 +54,7 @@ func LoggerFromContext(ctx context.Context) *zap.Logger {
 	return zap.L()
 }
 
+// Global returns the global logger instance.
 func Global() *zap.Logger {
 	if globalLogger != nil {
 		return globalLogger

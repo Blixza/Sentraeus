@@ -1,3 +1,4 @@
+// Package config provides the application configuration.
 package config
 
 import (
@@ -8,12 +9,16 @@ import (
 	"github.com/joho/godotenv"
 )
 
+// Config represents the application configuration.
 type Config struct {
 	DatabaseURL        string
 	Environment        string
 	CheckIntervalsSecs int
 }
 
+const defaultCheckIntervalsSecs = 60
+
+// Load loads the configuration from environment variables.
 func Load() *Config {
 	err := godotenv.Load()
 	if err != nil {
@@ -23,7 +28,7 @@ func Load() *Config {
 	return &Config{
 		DatabaseURL:        os.Getenv("DATABASE_URL"),
 		Environment:        os.Getenv("Env"),
-		CheckIntervalsSecs: getEnvAsInt("CHECK_INTERVAL_SECONDS", 60),
+		CheckIntervalsSecs: getEnvAsInt("CHECK_INTERVAL_SECONDS", defaultCheckIntervalsSecs),
 	}
 }
 
