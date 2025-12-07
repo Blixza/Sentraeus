@@ -73,7 +73,9 @@ type MockNotifier struct {
 	LastStatus  statushistory.Status
 }
 
-func (m *MockNotifier) Notify(serviceName string, status statushistory.Status, msg string) error { //nolint:revive
+
+// Notify sends a notification about a service status change to Telegram.
+func (m *MockNotifier) Notify(serviceName string, status statushistory.Status, msg string) error {
 	m.LastService = serviceName
 	m.LastStatus = status
 

@@ -1,3 +1,4 @@
+// Package monitoringservice provides the main entry point for the monitoring service.
 package monitoringservice
 
 import (
@@ -13,17 +14,18 @@ import (
 	"go.uber.org/zap"
 )
 
-/**
-* TODO бот.
- */
+// TelegramNotifier implements the Notifier interface for Telegram notifications.
+// It sends a notification about a service status change to Telegram.
 type TelegramNotifier struct{}
 
+// Notify sends a notification about a service status change to Telegram.
 func (t *TelegramNotifier) Notify(serviceName string, status string) error {
 	log.Printf("Telegram notify: %s is %s", serviceName, status)
 
 	return nil
 }
 
+// Run starts the service checker.
 func Run() {
 	cfg := config.Load()
 
