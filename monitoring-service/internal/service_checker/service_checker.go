@@ -134,22 +134,26 @@ func (c *ServiceChecker) checkService(ctx context.Context, s *service.Service) e
 		return fmt.Errorf("failed to save history: %w", err)
 	}
 
-	if status != statushistory.StatusUp && c.Notifier != nil {
-		err = c.Notifier.Notify(s.Name, string(status)) //nolint:errcheck
-		if err != nil {
-			log.Error("notifying error", zap.Error(err))
-			
-			return fmt.Errorf("failed to notify: %w", err)
-		}
-	}
-
-	log.Info(
-		"Service check complete",
-		zap.String("service_name", s.Name),
-		zap.String("status_check", string(status)),
-		zap.Int("http_status", httpStatus),
-		zap.Int("response_time_ms", respTime),
-	)
-
 	return nil
 }
+
+// func (c *ServiceChecker) notifyIfNeeded(s service.Service, status statushistory.Status) {
+// 	if status != statushistory.StatusUp && c.Notifier != nil {
+// 		err := c.Notifier.Notify(s.Name, string(status)) //nolint:errcheck
+// 		if err != nil {
+// 			log.Error("notifying error", zap.Error(err))
+			
+// 			return fmt.Errorf("failed to notify: %w", err)
+// 		}
+// 	}
+
+// 	log.Info(
+// 		"Service check complete",
+// 		zap.String("service_name", s.Name),
+// 		zap.String("status_check", string(status)),
+// 		zap.Int("http_status", httpStatus),
+// 		zap.Int("response_time_ms", respTime),
+// 	)
+
+// 	return nil
+// }

@@ -1,11 +1,9 @@
-// Package service defines the core domain model for a service or endpoint
-// that is monitored by the application, including its configuration parameters.
+// Package service provides domain models for services.
 package service
 
 import "github.com/google/uuid"
 
-// Service represents a monitored web service or endpoint.
-// It contains all configuration necessary for checking the service's health status.
+// Service represents a service.
 type Service struct {
 	// ID is the unique identifier for the service.
 	ID uuid.UUID

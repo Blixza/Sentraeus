@@ -1,5 +1,4 @@
-// Package db provides utility functions for establishing and managing
-// connections to the PostgreSQL database.
+// Package db provides utility functions for database connection strings.
 package db
 
 import (
@@ -10,22 +9,16 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-const (
-	// DefaultPostgresPoolTimeoutSeconds is the default maximum time, in seconds, 
-	// to wait for the database connection pool to initialize.
-	DefaultPostgresPoolTimeoutSeconds = 5
-)
+const connectionTimeout = 5 * time.Second
 
-// NewPostgresPool establishes a new connection pool to the PostgreSQL database
-// specified by the DSN. It performs an initial connection check (ping) 
-// with a predefined timeout.
+// NewPostgresPool creates a new PostgreSQL connection pool.
 func NewPostgresPool(dsn string) (*pgxpool.Pool, error) {
 	if dsn == "" {
 		// Assuming ErrMissingDSN is an exported error variable (must be defined elsewhere in package db)
 		return nil, ErrMissingDSN
 	}
 
-	ctx, cancel := context.WithTimeout(context.Background(), DefaultPostgresPoolTimeoutSeconds*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), connectionTimeout)
 	defer cancel()
 
 	pool, err := pgxpool.New(ctx, dsn)

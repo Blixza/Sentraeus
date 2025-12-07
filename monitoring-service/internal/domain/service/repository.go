@@ -2,11 +2,8 @@ package service
 
 import "github.com/google/uuid"
 
-// Repository defines the interface for data access operations related to Service entities.
-// Implementations of this interface are responsible for interacting with the underlying data store,
-// such as a PostgreSQL database.
-type Repository interface {
-	// Create persists a new Service entity to the data store.
+// ServicesRepository represents a repository for managing services.
+type ServicesRepository interface {
 	Create(s *Service) error
 
 	// GetByID retrieves a Service entity using its unique identifier.

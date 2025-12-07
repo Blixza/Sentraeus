@@ -1,3 +1,4 @@
+// Package statushistory provides domain models for service status history.
 package statushistory
 
 import (
@@ -6,24 +7,21 @@ import (
 	"github.com/google/uuid"
 )
 
-// Status defines the health state of a monitored service check.
+// Status represents a service status.
 type Status string
 
 const (
-	// StatusUp indicates the service check was successful (e.g., HTTP status matched ExpectedStatus).
+	// StatusUp represents a service status of UP.
 	StatusUp Status = "UP"
-
-	// StatusDown indicates the service responded, but the result was unexpected (e.g., wrong HTTP status).
+	// StatusDown represents a service status of DOWN.
 	StatusDown Status = "DOWN"
-
-	// StatusTimeout indicates the service check failed due to a connection or read timeout.
+	// StatusTimeout represents a service status of TIMEOUT.
 	StatusTimeout Status = "TIMEOUT"
-
-	// StatusError indicates a non-timeout related failure during the check (e.g., DNS error, request creation error).
+	// StatusError represents a service status of ERROR.
 	StatusError Status = "ERROR"
 )
 
-// ServiceStatusHistory represents a single, recorded check result for a monitored service.
+// ServiceStatusHistory represents a service status history entry.
 type ServiceStatusHistory struct {
 	// ID is the unique identifier for this history record.
 	ID uuid.UUID

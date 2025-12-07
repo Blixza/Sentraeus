@@ -8,7 +8,6 @@ import (
 	"monitoring_service/internal/db/postgres"
 	"monitoring_service/internal/domain/service"
 	statushistory "monitoring_service/internal/domain/status_history"
-	"monitoring_service/internal/logger"
 	usecase "monitoring_service/internal/service_checker"
 	"testing"
 	"time"
@@ -24,8 +23,12 @@ type MockServiceRepo struct {
 	Services []*service.Service
 }
 
-func (m *MockServiceRepo) Create(s *service.Service) error { return nil } //nolint:revive
-func (m *MockServiceRepo) GetByID(id uuid.UUID) (*service.Service, error) { 
+func (m *MockServiceRepo) Create(s *service.Service) error {
+	_ = s
+
+	return nil
+}
+func (m *MockServiceRepo) GetByID(id uuid.UUID) (*service.Service, error) {
 	for _, s := range m.Services {
 		if s.ID == id {
 			return s, nil
@@ -34,8 +37,16 @@ func (m *MockServiceRepo) GetByID(id uuid.UUID) (*service.Service, error) {
 
 	return nil, ErrNotFound
 }
-func (m *MockServiceRepo) Update(s *service.Service) error         { return nil } //nolint:revive
-func (m *MockServiceRepo) Delete(id uuid.UUID) error               { return nil } //nolint:revive
+func (m *MockServiceRepo) Update(s *service.Service) error {
+	_ = s
+
+	return nil
+}
+func (m *MockServiceRepo) Delete(id uuid.UUID) error {
+	_ = id
+
+	return nil
+}
 func (m *MockServiceRepo) ListActive() ([]*service.Service, error) { return m.Services, nil }
 
 type MockHistoryRepo struct {
@@ -48,12 +59,12 @@ func (m *MockHistoryRepo) Create(h *statushistory.ServiceStatusHistory) error {
 	return nil
 }
 func (m *MockHistoryRepo) ListServices(
-	service uuid.UUID, //nolint:revive
-	since time.Time, //nolint:revive
-) (
-	[]*statushistory.ServiceStatusHistory,
-	error,
-) {
+	serviceID uuid.UUID,
+	since time.Time,
+) ([]*statushistory.ServiceStatusHistory, error) {
+	_ = serviceID
+	_ = since
+
 	return nil, nil
 }
 
@@ -66,6 +77,8 @@ func (m *MockNotifier) Notify(serviceName string, status statushistory.Status, m
 	m.LastService = serviceName
 	m.LastStatus = status
 
+	_ = msg
+
 	return nil
 }
 
@@ -76,11 +89,9 @@ func TestServiceChecker_CheckAll(t *testing.T) {
 
 	cfg := config.Load()
 
-	log := logger.FromContext(ctx)
-
 	db, err := db.NewPostgresPool(cfg.DatabaseURL)
 	if err != nil {
-		log.Error("failed to connect to db", zap.Error(err))
+		t.Error("failed to connect to db", zap.Error(err))
 	}
 	defer db.Close()
 
@@ -91,30 +102,17 @@ func TestServiceChecker_CheckAll(t *testing.T) {
 
 	services, err := serviceRepo.ListActive(ctx)
 	if err != nil {
-		log.Error("failed to get services", zap.Error(err))
+		t.Error("failed to get services", err)
 	}
 
 	checker.CheckAll(ctx)
 
 	for _, s := range services {
 		hist, err := historyRepo.LastByServiceID(ctx, s.ID)
-		if err != nil {
-			log.Error("failed to get history for service", zap.String("service_name", s.Name), zap.Error(err))
-		}
 
-		if hist == nil {
-			log.Error("no history found for service", zap.String("service_name", s.Name), zap.Error(err))
-			
-			continue
-		}
-
+		require.NotZero(t, hist, "no history found for service %s", s.Name)
 		require.NoError(t, err)
 		require.NotNil(t, hist)
 		require.Equal(t, s.ExpectedStatus, hist.HTTPStatus)
-
-		log.Info("history check ok",
-			zap.String("service_id", s.ID.String()),
-			zap.Int("status", hist.HTTPStatus),
-		)
 	}
 }

@@ -1,5 +1,4 @@
-// Package logger provides a centralized way to initialize and manage a zap.Logger,
-// including handling context-aware logging and providing global access.
+// Package logger provides logging functionality.
 package logger
 
 import (
@@ -10,10 +9,11 @@ import (
 
 type ctxLogger struct{}
 
-var globalLogger *zap.Logger //nolint:gochecknoglobals
+//nolint:gochecknoglobals
+var globalLogger *zap.Logger
 
-// Init initializes and configures a new zap.Logger based on the environment
-// ("prod" or "dev"), sets it as the global zap logger, and returns the instance.
+// Init initializes the logger.
+// if environment is not provided, it defaults to development mode.
 func Init(environment string) *zap.Logger {
 	var (
 		log *zap.Logger
@@ -36,13 +36,12 @@ func Init(environment string) *zap.Logger {
 	return log
 }
 
-// ContextWithLogger returns a new context with the provided zap.Logger attached.
+// ContextWithLogger returns a new context with the given logger.
 func ContextWithLogger(ctx context.Context, l *zap.Logger) context.Context {
 	return context.WithValue(ctx, ctxLogger{}, l)
 }
 
-// FromContext retrieves the zap.Logger from the context.
-// If no logger is found in the context, it falls back to the globally configured logger.
+// FromContext returns the logger from the context.
 func FromContext(ctx context.Context) *zap.Logger {
 	if l, ok := ctx.Value(ctxLogger{}).(*zap.Logger); ok {
 		return l
@@ -55,7 +54,7 @@ func FromContext(ctx context.Context) *zap.Logger {
 	return zap.L()
 }
 
-// Global returns the application's globally configured zap.Logger instance.
+// Global returns the global logger instance.
 func Global() *zap.Logger {
 	if globalLogger != nil {
 		return globalLogger
