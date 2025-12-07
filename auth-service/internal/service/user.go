@@ -6,8 +6,8 @@ import (
 	"fmt"
 
 	"github.com/google/uuid"
-	"gitlab.crja72.ru/11-go/sentraeus/internal/model"
-	"gitlab.crja72.ru/11-go/sentraeus/internal/repository"
+	"gitlab.crja72.ru/11-go/sentraeus/auth-service/internal/model"
+	"gitlab.crja72.ru/11-go/sentraeus/auth-service/internal/repository"
 )
 
 var (

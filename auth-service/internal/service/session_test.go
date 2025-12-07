@@ -11,10 +11,10 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/require"
-	"gitlab.crja72.ru/11-go/sentraeus/internal/model"
-	"gitlab.crja72.ru/11-go/sentraeus/internal/repository"
-	mockrepo "gitlab.crja72.ru/11-go/sentraeus/internal/repository/mocks"
-	"gitlab.crja72.ru/11-go/sentraeus/internal/service"
+	"gitlab.crja72.ru/11-go/sentraeus/auth-service/internal/model"
+	"gitlab.crja72.ru/11-go/sentraeus/auth-service/internal/repository"
+	mockrepo "gitlab.crja72.ru/11-go/sentraeus/auth-service/internal/repository/mocks"
+	"gitlab.crja72.ru/11-go/sentraeus/auth-service/internal/service"
 	"go.uber.org/mock/gomock"
 )
 

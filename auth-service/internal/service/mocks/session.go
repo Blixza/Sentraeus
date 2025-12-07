@@ -14,7 +14,7 @@ import (
 	reflect "reflect"
 
 	uuid "github.com/google/uuid"
-	model "gitlab.crja72.ru/11-go/sentraeus/internal/model"
+	model "gitlab.crja72.ru/11-go/sentraeus/auth-service/internal/model"
 	gomock "go.uber.org/mock/gomock"
 )
 

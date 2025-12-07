@@ -6,9 +6,9 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/require"
-	"gitlab.crja72.ru/11-go/sentraeus/internal/model"
-	"gitlab.crja72.ru/11-go/sentraeus/internal/service"
-	mockservice "gitlab.crja72.ru/11-go/sentraeus/internal/service/mocks"
+	"gitlab.crja72.ru/11-go/sentraeus/auth-service/internal/model"
+	"gitlab.crja72.ru/11-go/sentraeus/auth-service/internal/service"
+	mockservice "gitlab.crja72.ru/11-go/sentraeus/auth-service/internal/service/mocks"
 	"go.uber.org/mock/gomock"
 	"golang.org/x/crypto/bcrypt"
 )
