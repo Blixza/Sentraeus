@@ -15,6 +15,8 @@ func Logger(log *zap.Logger) func(http.Handler) http.Handler {
 			ctx = logger.WithLogger(ctx, log)
 			r = r.WithContext(ctx)
 
+			log = log.With(zap.String("method", r.Method), zap.String("path", r.URL.Path), zap.String("service", "auth-service"))
+
 			next.ServeHTTP(w, r)
 		})
 	}
