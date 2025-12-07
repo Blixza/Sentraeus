@@ -5,37 +5,42 @@ import (
 	"fmt"
 	"monitoring_service/internal/domain/service"
 
-	sq "github.com/Masterminds/squirrel"
-
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 // ServiceRepo is a repository for managing services in PostgreSQL.
 type ServiceRepo struct {
 	db *pgxpool.Pool
-	sb sq.StatementBuilderType
 }
 
 // NewServiceRepo creates a new instance of ServiceRepo.
 func NewServiceRepo(db *pgxpool.Pool) *ServiceRepo {
 	return &ServiceRepo{
 		db: db,
-		sb: sq.StatementBuilder.PlaceholderFormat(sq.Dollar),
 	}
 }
 
 // Create creates a new service in the database.
 func (r *ServiceRepo) Create(ctx context.Context, s *service.Service) error {
-	query := r.sb.Insert("services").
-		Columns("id", "project_id", "name", "url", "method", "expected_status", "interval", "retry_count", "timeout", "active").
-		Values(s.ID, s.ProjectID, s.Name, s.URL, s.Method, s.ExpectedStatus, s.Interval, s.RetryCount, s.Timeout, s.Active)
+	query := `
+		INSERT INTO services
+		(project_id, name, url, method, expected_status, interval, retry_count, timeout, active)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+	`
 
-	sqlStr, args, err := query.ToSql()
-	if err != nil {
-		return fmt.Errorf("failed to build sql ServiceRepo.Create: %w", err)
-	}
-
-	_, err = r.db.Exec(ctx, sqlStr, args...)
+	_, err := r.db.Exec(
+		ctx,
+		query,
+		s.ProjectID,
+		s.Name,
+		s.URL,
+		s.Method,
+		s.ExpectedStatus,
+		s.Interval,
+		s.RetryCount,
+		s.Timeout,
+		s.Active,
+	)
 	if err != nil {
 		return fmt.Errorf("failed to exec ServiceRepo.Create: %w", err)
 	}
@@ -45,19 +50,26 @@ func (r *ServiceRepo) Create(ctx context.Context, s *service.Service) error {
 
 // Update updates an existing service in the database.
 func (r *ServiceRepo) Update(ctx context.Context, s *service.Service) error {
-	query := r.sb.Update("services").
-		Set("name", s.Name).
-		Set("url", s.URL).
-		Set("interval", s.Interval).
-		Set("retry_count", s.RetryCount).
-		Set("timeout", s.Timeout)
+	query := `
+		UPDATE services
+		SET name = $1,
+		    url = $2,
+		    interval = $3,
+		    retry_count = $4,
+		    timeout = $5
+		WHERE id = $6
+	`
 
-	sqlStr, args, err := query.ToSql()
-	if err != nil {
-		return fmt.Errorf("failed to build sql ServiceRepo.Update: %w", err)
-	}
-
-	_, err = r.db.Exec(ctx, sqlStr, args...)
+	_, err := r.db.Exec(
+		ctx,
+		query,
+		s.Name,
+		s.URL,
+		s.Interval,
+		s.RetryCount,
+		s.Timeout,
+		s.ID,
+	)
 	if err != nil {
 		return fmt.Errorf("failed to exec ServiceRepo.Update: %w", err)
 	}
@@ -67,15 +79,12 @@ func (r *ServiceRepo) Update(ctx context.Context, s *service.Service) error {
 
 // Delete deletes a service from the database.
 func (r *ServiceRepo) Delete(ctx context.Context, s *service.Service) error {
-	query := r.sb.Delete("services").
-		Where(sq.Eq{"id": s.ID})
+	query := `
+		DELETE FROM services
+		WHERE id = $1
+	`
 
-	sqlStr, args, err := query.ToSql()
-	if err != nil {
-		return fmt.Errorf("failed to build sql ServiceRepo.Delete: %w", err)
-	}
-
-	_, err = r.db.Exec(ctx, sqlStr, args...)
+	_, err := r.db.Exec(ctx, query, s.ID)
 	if err != nil {
 		return fmt.Errorf("failed to exec ServiceRepo.Delete: %w", err)
 	}
@@ -85,16 +94,13 @@ func (r *ServiceRepo) Delete(ctx context.Context, s *service.Service) error {
 
 // ListActive returns a list of all active services.
 func (r *ServiceRepo) ListActive(ctx context.Context) ([]*service.Service, error) {
-	query := r.sb.Select("id", "project_id", "name", "url", "method", "expected_status", "interval", "retry_count", "timeout", "active").
-		From("services").
-		Where(sq.Eq{"active": true})
+	query := `
+		SELECT id, project_id, name, url, method, expected_status, interval, retry_count, timeout, active
+		FROM services
+		WHERE active = true
+	`
 
-	sqlStr, args, err := query.ToSql()
-	if err != nil {
-		return nil, fmt.Errorf("failed to build sql ServiceRepo.ListActive: %w", err)
-	}
-
-	rows, err := r.db.Query(ctx, sqlStr, args...)
+	rows, err := r.db.Query(ctx, query)
 	if err != nil {
 		return nil, fmt.Errorf("failed to query ServiceRepo.ListActive: %w", err)
 	}
@@ -103,14 +109,30 @@ func (r *ServiceRepo) ListActive(ctx context.Context) ([]*service.Service, error
 	var services []*service.Service
 
 	for rows.Next() {
-		s := &service.Service{}
-
-		err := rows.Scan(&s.ID, &s.ProjectID, &s.Name, &s.URL, &s.Method, &s.ExpectedStatus, &s.Interval, &s.RetryCount, &s.Timeout, &s.Active)
+		s := &service.Service{} //nolint:exhaustruct
+		
+		err = rows.Scan(
+			&s.ID,
+			&s.ProjectID,
+			&s.Name,
+			&s.URL,
+			&s.Method,
+			&s.ExpectedStatus,
+			&s.Interval,
+			&s.RetryCount,
+			&s.Timeout,
+			&s.Active,
+		)
 		if err != nil {
 			return nil, fmt.Errorf("failed to scan ServiceRepo.ListActive: %w", err)
 		}
-
+		
 		services = append(services, s)
+	}
+
+	err = rows.Err()
+	if err != nil {
+		return nil, fmt.Errorf("rows iteration error ServiceRepo.ListActive: %w", err)
 	}
 
 	return services, nil

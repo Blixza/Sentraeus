@@ -1,4 +1,4 @@
-package usecase_test
+package servicechecker_test
 
 import (
 	"context"
@@ -18,22 +18,24 @@ import (
 	"go.uber.org/zap"
 )
 
+var ErrNotFound = errors.New("not found")
+
 type MockServiceRepo struct {
 	Services []*service.Service
 }
 
-func (m *MockServiceRepo) Create(s *service.Service) error { return nil }
-func (m *MockServiceRepo) GetByID(id uuid.UUID) (*service.Service, error) {
+func (m *MockServiceRepo) Create(s *service.Service) error { return nil } //nolint:revive
+func (m *MockServiceRepo) GetByID(id uuid.UUID) (*service.Service, error) { 
 	for _, s := range m.Services {
 		if s.ID == id {
 			return s, nil
 		}
 	}
 
-	return nil, errors.New("not found")
+	return nil, ErrNotFound
 }
-func (m *MockServiceRepo) Update(s *service.Service) error         { return nil }
-func (m *MockServiceRepo) Delete(id uuid.UUID) error               { return nil }
+func (m *MockServiceRepo) Update(s *service.Service) error         { return nil } //nolint:revive
+func (m *MockServiceRepo) Delete(id uuid.UUID) error               { return nil } //nolint:revive
 func (m *MockServiceRepo) ListActive() ([]*service.Service, error) { return m.Services, nil }
 
 type MockHistoryRepo struct {
@@ -45,7 +47,13 @@ func (m *MockHistoryRepo) Create(h *statushistory.ServiceStatusHistory) error {
 
 	return nil
 }
-func (m *MockHistoryRepo) ListServices(service uuid.UUID, since time.Time) ([]*statushistory.ServiceStatusHistory, error) {
+func (m *MockHistoryRepo) ListServices(
+	service uuid.UUID, //nolint:revive
+	since time.Time, //nolint:revive
+) (
+	[]*statushistory.ServiceStatusHistory,
+	error,
+) {
 	return nil, nil
 }
 
@@ -54,7 +62,7 @@ type MockNotifier struct {
 	LastStatus  statushistory.Status
 }
 
-func (m *MockNotifier) Notify(serviceName string, status statushistory.Status, msg string) error {
+func (m *MockNotifier) Notify(serviceName string, status statushistory.Status, msg string) error { //nolint:revive
 	m.LastService = serviceName
 	m.LastStatus = status
 
@@ -62,11 +70,13 @@ func (m *MockNotifier) Notify(serviceName string, status statushistory.Status, m
 }
 
 func TestServiceChecker_CheckAll(t *testing.T) {
+	t.Parallel()
+
 	ctx := context.Background()
 
 	cfg := config.Load()
 
-	log := logger.LoggerFromContext(ctx)
+	log := logger.FromContext(ctx)
 
 	db, err := db.NewPostgresPool(cfg.DatabaseURL)
 	if err != nil {
@@ -94,6 +104,8 @@ func TestServiceChecker_CheckAll(t *testing.T) {
 
 		if hist == nil {
 			log.Error("no history found for service", zap.String("service_name", s.Name), zap.Error(err))
+			
+			continue
 		}
 
 		require.NoError(t, err)

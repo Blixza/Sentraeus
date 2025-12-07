@@ -28,7 +28,9 @@ func NewStatusHistoryPool(db *pgxpool.Pool) *StatusHistoryRepo {
 }
 
 // Create creates a new service status history in the database.
-func (r *StatusHistoryRepo) Create(ctx context.Context, h *statushistory.ServiceStatusHistory) error {
+func (r *StatusHistoryRepo) Create(
+	ctx context.Context, h *statushistory.ServiceStatusHistory,
+) error {
 	query := r.sb.Insert("service_status_history").
 		Columns("id", "service_id", "status", "response_time", "http_status", "checked_at").
 		Values(h.ID, h.ServiceID, h.Status, h.ResponseTime, h.HTTPStatus, h.CheckedAt)
@@ -47,7 +49,13 @@ func (r *StatusHistoryRepo) Create(ctx context.Context, h *statushistory.Service
 }
 
 // ListByServiceID returns a list of service status history for a given service ID.
-func (r *StatusHistoryRepo) ListByServiceID(ctx context.Context, serviceID uuid.UUID) ([]*statushistory.ServiceStatusHistory, error) {
+func (r *StatusHistoryRepo) ListByServiceID(
+	ctx context.Context,
+	serviceID uuid.UUID,
+) (
+	[]*statushistory.ServiceStatusHistory,
+	error,
+) {
 	query := r.sb.Select("id", "service_id", "status", "response_time", "http_status", "checked_at").
 		From("service_status_history").
 		Where(sq.Eq{"service_id": serviceID}).
@@ -67,7 +75,7 @@ func (r *StatusHistoryRepo) ListByServiceID(ctx context.Context, serviceID uuid.
 	var history []*statushistory.ServiceStatusHistory
 
 	for rows.Next() {
-		h := &statushistory.ServiceStatusHistory{}
+		h := &statushistory.ServiceStatusHistory{} //nolint:exhaustruct
 
 		err := rows.Scan(&h.ID, &h.ServiceID, &h.Status, &h.ResponseTime, &h.HTTPStatus, &h.CheckedAt)
 		if err != nil {
@@ -81,7 +89,12 @@ func (r *StatusHistoryRepo) ListByServiceID(ctx context.Context, serviceID uuid.
 }
 
 // LastByServiceID returns the most recent service status history for a given service ID.
-func (r *StatusHistoryRepo) LastByServiceID(ctx context.Context, serviceID uuid.UUID) (*statushistory.ServiceStatusHistory, error) {
+func (r *StatusHistoryRepo) LastByServiceID(ctx context.Context,
+	serviceID uuid.UUID,
+) (
+	*statushistory.ServiceStatusHistory,
+	error,
+) {
 	query := r.sb.
 		Select("id", "service_id", "status", "response_time", "http_status", "checked_at").
 		From("service_status_history").
@@ -96,7 +109,7 @@ func (r *StatusHistoryRepo) LastByServiceID(ctx context.Context, serviceID uuid.
 
 	row := r.db.QueryRow(ctx, sqlStr, args...)
 
-	h := &statushistory.ServiceStatusHistory{}
+	h := &statushistory.ServiceStatusHistory{} //nolint:exhaustruct
 
 	err = row.Scan(
 		&h.ID, &h.ServiceID, &h.Status,
@@ -104,7 +117,7 @@ func (r *StatusHistoryRepo) LastByServiceID(ctx context.Context, serviceID uuid.
 	)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
-			return nil, nil
+			return nil, fmt.Errorf("no rows found: %w", err)
 		}
 
 		return nil, fmt.Errorf("failed to scan StatusHistoryRepo.LastByServiceID: %w", err)
