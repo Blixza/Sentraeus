@@ -47,3 +47,13 @@ func GetDSN(databaseConfig config.DatabaseConfig) string {
 		databaseConfig.DBName,
 	)
 }
+
+// GetMigrationDSN constructs a DSN string suitable for database migration tools.
+func GetMigrationDSN(databaseConfig config.DatabaseConfig) string {
+	return fmt.Sprintf("pgx5://%s:%s@%s/%s?sslmode=disable",
+		databaseConfig.User,
+		databaseConfig.Password,
+		net.JoinHostPort(databaseConfig.Host, databaseConfig.Port),
+		databaseConfig.DBName,
+	)
+}
