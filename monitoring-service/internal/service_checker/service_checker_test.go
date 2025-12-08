@@ -3,14 +3,16 @@ package servicechecker_test
 import (
 	"context"
 	"errors"
+	"fmt"
+	"testing"
+	"time"
+
 	"monitoring_service/internal/config"
 	"monitoring_service/internal/db"
 	"monitoring_service/internal/db/postgres"
 	"monitoring_service/internal/domain/service"
 	statushistory "monitoring_service/internal/domain/status_history"
 	usecase "monitoring_service/internal/service_checker"
-	"testing"
-	"time"
 
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/require"
@@ -73,7 +75,8 @@ type MockNotifier struct {
 	LastStatus  statushistory.Status
 }
 
-func (m *MockNotifier) Notify(serviceName string, status statushistory.Status, msg string) error { //nolint:revive
+// Notify sends a notification about a service status change to Telegram.
+func (m *MockNotifier) Notify(serviceName string, status statushistory.Status, msg string) error {
 	m.LastService = serviceName
 	m.LastStatus = status
 
@@ -87,9 +90,20 @@ func TestServiceChecker_CheckAll(t *testing.T) {
 
 	ctx := context.Background()
 
-	cfg := config.Load()
+	var cfg config.DatabaseConfig
 
-	db, err := db.NewPostgresPool(cfg.DatabaseURL)
+	config.LoadConfig(".env", &cfg)
+
+	dsn := fmt.Sprintf(
+		"postgres://%s:%s@%s:%s/%s?sslmode=disable",
+		cfg.User,
+		cfg.Password,
+		cfg.Host,
+		cfg.Port,
+		cfg.DBName,
+	)
+
+	db, err := db.NewPostgresPool(dsn)
 	if err != nil {
 		t.Error("failed to connect to db", zap.Error(err))
 	}
@@ -98,7 +112,7 @@ func TestServiceChecker_CheckAll(t *testing.T) {
 	serviceRepo := postgres.NewServiceRepo(db)
 	historyRepo := postgres.NewStatusHistoryPool(db)
 
-	checker := usecase.New(serviceRepo, historyRepo, nil)
+	checker := usecase.New(serviceRepo, historyRepo, nil) // TODO
 
 	services, err := serviceRepo.ListActive(ctx)
 	if err != nil {

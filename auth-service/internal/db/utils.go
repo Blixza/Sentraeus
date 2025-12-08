@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"net"
 
-	"gitlab.crja72.ru/11-go/sentraeus/internal/config"
+	"gitlab.crja72.ru/11-go/sentraeus/auth-service/internal/config"
 )
 
 // GetDSN constructs a Data Source Name (DSN) string for connecting to the PostgreSQL database.

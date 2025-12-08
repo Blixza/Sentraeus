@@ -2,21 +2,53 @@ services:
   postgres-authservice:
     image: postgres:alpine
     env_file:
-      - config/.authservice.env
+      - ./auth-service/config/.env
     ports:
       - "5432:5432"
     volumes:
       - postgres_authservice_data:/var/lib/postgresql/data
     restart: unless-stopped
+    healthcheck:
+      test: [ "CMD", "pg_isready", "-U", "postgres" ]
   redis-authservice:
     image: redis:alpine
     env_file:
-      - config/.authservice.env
+      - ./auth-service/config/.env
     ports:
       - "6379:6379"
     volumes:
       - redis_authservice_data:/data
     restart: unless-stopped
+    healthcheck:
+      test: [ "CMD", "redis-cli", "ping" ]
+  authservice:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: api
+    env_file:
+      - auth-service/config/.env
+    ports:
+      - "8080:8080"
+    depends_on:
+      postgres-authservice:
+        condition: service_healthy
+      redis-authservice:
+        condition: service_healthy
+      migrate-authservice:
+        condition: service_completed_successfully
+  migrate-authservice:
+    build:
+      context: .
+      target: migrate
+      dockerfile: Dockerfile
+    container_name: migrate
+    env_file:
+      - auth-service/config/.env
+    depends_on:
+      postgres-authservice:
+        condition: service_healthy
+    command: [ "-command", "up", "-source", "file:///app/migrations" ]
 
 volumes:
   postgres_authservice_data:

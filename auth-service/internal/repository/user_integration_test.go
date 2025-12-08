@@ -7,9 +7,9 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/stretchr/testify/require"
-	"gitlab.crja72.ru/11-go/sentraeus/internal/config"
-	"gitlab.crja72.ru/11-go/sentraeus/internal/db"
-	"gitlab.crja72.ru/11-go/sentraeus/internal/repository"
+	"gitlab.crja72.ru/11-go/sentraeus/auth-service/internal/config"
+	"gitlab.crja72.ru/11-go/sentraeus/auth-service/internal/db"
+	"gitlab.crja72.ru/11-go/sentraeus/auth-service/internal/repository"
 )
 
 //nolint:gochecknoglobals

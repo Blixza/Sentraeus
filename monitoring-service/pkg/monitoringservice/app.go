@@ -1,38 +1,54 @@
+// Package monitoringservice provides the main entry point for the monitoring service.
 package monitoringservice
 
 import (
 	"context"
 	"log"
+	"net/http"
+	"os"
+	"os/signal"
+	"syscall"
+	"time"
+
 	"monitoring_service/internal/config"
 	"monitoring_service/internal/db"
 	"monitoring_service/internal/db/postgres"
 	"monitoring_service/internal/kafka/broker"
 	"monitoring_service/internal/logger"
-	usecase "monitoring_service/internal/service_checker"
-	"time"
+	"monitoring_service/internal/service_checker"
+	"monitoring_service/internal/transport/http"
 
 	"go.uber.org/zap"
 )
 
-/**
-* TODO бот.
- */
+const shutdownTimeout = 10 * time.Second
+
+// TelegramNotifier implements the Notifier interface for Telegram notifications.
+// It sends a notification about a service status change to Telegram.
 type TelegramNotifier struct{}
 
+// Notify sends a notification about a service status change to Telegram.
 func (t *TelegramNotifier) Notify(serviceName string, status string) error {
 	log.Printf("Telegram notify: %s is %s", serviceName, status)
 
 	return nil
 }
 
+// Run starts the service checker.
 func Run() {
-	cfg := config.Load()
+	var cfg config.MonitoringServiceConfig
+	err := config.LoadConfig("./config/.example.env", &cfg)
+	if err != nil {
+		panic(err)
+	}
 
 	log := logger.Init(cfg.Environment)
 
 	ctx := logger.ContextWithLogger(context.Background(), log)
 
-	db, err := db.NewPostgresPool(cfg.DatabaseURL)
+	dsn := db.GetDSN(cfg.Postgres)
+
+	db, err := db.NewPostgresPool(dsn)
 	if err != nil {
 		log.Error("failed to connect to db", zap.Error(err))
 	}
@@ -46,9 +62,25 @@ func Run() {
 	serviceRepo := postgres.NewServiceRepo(db)
 	historyRepo := postgres.NewStatusHistoryPool(db)
 	notifier := &TelegramNotifier{}
-	
-	checker := usecase.New(serviceRepo, historyRepo, producer, log, notifier)
-	
+
+	serviceChecker := servicechecker.New(serviceRepo, historyRepo, producer, log, notifier)
+
+	monitoringService := server.NewMonitoringService(*serviceChecker)
+
+	transport := server.NewServer([]server.Transport{
+		monitoringService,
+	})
+
+	go func() {
+		log.Info("starting HTTP server", zap.String("port", cfg.HTTP.Port))
+		if err := transport.Run(ctx, cfg.HTTP.Port); err != nil && err != http.ErrServerClosed {
+			log.Error("HTTP server error", zap.Error(err))
+		}
+	}()
+
+	log.Info("service checker started")
+	serviceChecker.CheckAll(ctx)
+
 	ticker := time.NewTicker(time.Duration(cfg.CheckIntervalsSecs) * time.Second)
 	defer ticker.Stop()
 	
@@ -57,19 +89,29 @@ func Run() {
 
 	go consumer.Start(ctx, broker.HandleStatusEvent)
 
-	log.Info("service checker started")
-	
-	checker.CheckAll(ctx)
+	go func() {
+		for {
+			select {
+			case <-ticker.C:
+				serviceChecker.CheckAll(ctx)
+			case <-ctx.Done():
+				return
+			}
+		}
+	}()
 
-	for {
-        select {
-        case <-ctx.Done():
-            log.Info("application context cancelled, shutting down")
+	stop := make(chan os.Signal, 1)
+	signal.Notify(stop, os.Interrupt, syscall.SIGTERM, syscall.SIGINT)
+	<-stop
 
-            return
-            
-        case <-ticker.C:
-            checker.CheckAll(ctx)
-        }
-    }
+	log.Info("shutting down...")
+
+	ctxShutdown, cancel := context.WithTimeout(context.Background(), shutdownTimeout)
+	defer cancel()
+
+	if err := transport.Shutdown(ctxShutdown); err != nil {
+		log.Error("HTTP server shutdown failed", zap.Error(err))
+	}
+
+	log.Info("shutdown completed")
 }

@@ -3,6 +3,7 @@ package postgres
 import (
 	"context"
 	"fmt"
+
 	"monitoring_service/internal/domain/service"
 
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -110,7 +111,7 @@ func (r *ServiceRepo) ListActive(ctx context.Context) ([]*service.Service, error
 
 	for rows.Next() {
 		s := &service.Service{} //nolint:exhaustruct
-		
+
 		err = rows.Scan(
 			&s.ID,
 			&s.ProjectID,
@@ -126,7 +127,7 @@ func (r *ServiceRepo) ListActive(ctx context.Context) ([]*service.Service, error
 		if err != nil {
 			return nil, fmt.Errorf("failed to scan ServiceRepo.ListActive: %w", err)
 		}
-		
+
 		services = append(services, s)
 	}
 

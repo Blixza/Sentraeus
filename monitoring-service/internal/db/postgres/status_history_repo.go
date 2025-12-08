@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+
 	statushistory "monitoring_service/internal/domain/status_history"
 
 	sq "github.com/Masterminds/squirrel"

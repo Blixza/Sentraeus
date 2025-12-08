@@ -3,13 +3,13 @@ package http
 import (
 	"net/http"
 
-	"gitlab.crja72.ru/11-go/sentraeus/internal/middleware"
-	"gitlab.crja72.ru/11-go/sentraeus/internal/service"
-	"gitlab.crja72.ru/11-go/sentraeus/internal/validate"
+	"gitlab.crja72.ru/11-go/sentraeus/auth-service/internal/middleware"
+	"gitlab.crja72.ru/11-go/sentraeus/auth-service/internal/service"
 	"gitlab.crja72.ru/11-go/sentraeus/shared/httperror"
 	"gitlab.crja72.ru/11-go/sentraeus/shared/httputil"
 	"gitlab.crja72.ru/11-go/sentraeus/shared/logger"
 	"gitlab.crja72.ru/11-go/sentraeus/shared/response"
+	"gitlab.crja72.ru/11-go/sentraeus/shared/validate"
 	"go.uber.org/zap"
 )
 
