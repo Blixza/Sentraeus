@@ -124,3 +124,33 @@ func (r *StatusHistoryRepo) LastByServiceID(
 
 	return h, nil
 }
+
+
+func (r *StatusHistoryRepo) GetLastStatus(
+	ctx context.Context,
+	serviceID uuid.UUID,
+) (statushistory.Status, error) {
+	query := `
+		SELECT status
+		FROM service_status_history
+		WHERE service_id = $1
+		ORDER BY checked_at DESC
+		LIMIT 1 
+		OFFSET 1
+	`
+
+	var statusString string
+	
+	err := r.db.QueryRow(ctx, query, serviceID).Scan(&statusString)
+
+	if err != nil {
+		if err == pgx.ErrNoRows {
+			return statushistory.StatusDown, nil
+		}
+
+		return statushistory.StatusError, fmt.Errorf("failed to query last status for service %s: %w", serviceID.String(), err)
+	}
+
+
+	return statushistory.Status(statusString), nil
+}

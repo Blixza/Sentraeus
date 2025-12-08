@@ -4,6 +4,7 @@ package servicechecker
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"net/http"
 	"sync"
@@ -12,7 +13,8 @@ import (
 	"monitoring_service/internal/db/postgres"
 	"monitoring_service/internal/domain/service"
 	statushistory "monitoring_service/internal/domain/status_history"
-	"monitoring_service/internal/logger"
+	"monitoring_service/internal/kafka/broker"
+	"monitoring_service/internal/kafka/events"
 
 	"github.com/google/uuid"
 	"go.uber.org/zap"
@@ -23,7 +25,17 @@ import (
 type ServiceChecker struct {
 	ServiceRepo *postgres.ServiceRepo
 	HistoryRepo *postgres.StatusHistoryRepo
+	Producer *broker.KafkaProducer
+	log *zap.Logger
 	Notifier    Notifier
+}
+
+// CheckResult holds data from a single healthcheck
+type CheckResult struct {
+	Status statushistory.Status
+	ResponseTime int
+	HTTPStatus int
+	ErrorMessage string
 }
 
 // Notifier defines the interface for external notification systems (e.g., Telegram, Slack).
@@ -36,11 +48,15 @@ type Notifier interface {
 func New(
 	serviceRepo *postgres.ServiceRepo,
 	historyRepo *postgres.StatusHistoryRepo,
+	producer *broker.KafkaProducer,
+	log *zap.Logger,
 	notifier Notifier,
 ) *ServiceChecker {
 	return &ServiceChecker{
 		ServiceRepo: serviceRepo,
 		HistoryRepo: historyRepo,
+		Producer: producer,
+		log: log,
 		Notifier:    notifier,
 	}
 }
@@ -48,11 +64,9 @@ func New(
 // CheckAll retrieves a list of active services and concurrently executes a
 // health check for each one.
 func (c *ServiceChecker) CheckAll(ctx context.Context) {
-	log := logger.FromContext(ctx)
-
 	services, err := c.ServiceRepo.ListActive(ctx)
 	if err != nil {
-		log.Error("failed to list active services", zap.Error(err))
+		c.log.Error("failed to list active services", zap.Error(err))
 
 		return
 	}
@@ -65,9 +79,9 @@ func (c *ServiceChecker) CheckAll(ctx context.Context) {
 		go func(s *service.Service) {
 			defer wg.Done()
 
-			err := c.checkService(ctx, s)
+			err := c.ProcessCheckService(ctx, s)
 			if err != nil {
-				log.Error("failed to check service", zap.String("name", s.Name), zap.Error(err))
+				c.log.Error("failed to check service", zap.String("name", s.Name), zap.Error(err))
 			}
 		}(s)
 	}
@@ -75,85 +89,151 @@ func (c *ServiceChecker) CheckAll(ctx context.Context) {
 	wg.Wait()
 }
 
-func (c *ServiceChecker) checkService(ctx context.Context, s *service.Service) error {
+// CheckService executes HTTP health check and returns raw results
+func (c *ServiceChecker) CheckService(ctx context.Context, s *service.Service) (*CheckResult, error) {
 	start := time.Now()
-	
-	var httpStatus int
-	
-	var status statushistory.Status
 
-	log := logger.FromContext(ctx)
+	log := c.log.With(zap.String("service_name", s.Name), zap.String("url", s.URL))
 
-	var respTime int
-
-	client := &http.Client{Timeout: time.Duration(s.Timeout) * time.Second} //nolint:exhaustruct
-
+	client := &http.Client{Timeout: time.Duration(s.Timeout) * time.Second}
 	req, err := http.NewRequestWithContext(ctx, s.Method, s.URL, nil)
 	if err != nil {
-		log.Error("request creation error", zap.String("name", s.Name), zap.Error(err))
+		log.Error("request creation error", zap.Error(err))
 
-        return fmt.Errorf("failed to create request: %w", err)
+		return nil, fmt.Errorf("failed to create request: w", err)
 	}
 
 	resp, err := client.Do(req)
-	if err != nil {
-		log.Error("request execution error", zap.String("name", s.Name), zap.Error(err))
+	respTime := int(time.Since(start).Milliseconds())
 
-		return fmt.Errorf("failed to execute reqeust: %w", err)
+	if err != nil {
+		log.Error("request execution error (network/timeout)", zap.Error(err))
+
+		return &CheckResult{
+			Status: statushistory.StatusDown,
+			ResponseTime: respTime,
+			HTTPStatus: 0,
+			ErrorMessage: err.Error(),
+		}, nil // Nil because failure is captured in CheckResult
 	}
 
 	defer func() {
-		err = resp.Body.Close()
+		err := resp.Body.Close()
 		if err != nil {
-			log.Error("failed to close response body", zap.Error(err))
+			log.Error("responsy body closing error", zap.Error(err))
 		}
 	}()
 
-	respTime = int(time.Since(start).Milliseconds())
-	httpStatus = resp.StatusCode
+	httpStatus := resp.StatusCode
 
+	status := statushistory.StatusDown
 	if httpStatus == s.ExpectedStatus {
 		status = statushistory.StatusUp
-	} else {
-		status = statushistory.StatusDown
 	}
+
+	return &CheckResult{
+		Status: status,
+		ResponseTime: respTime,
+		HTTPStatus: httpStatus,
+	}, nil
+}
+
+func (c *ServiceChecker) ProcessCheckService(ctx context.Context, s *service.Service) error {
+	log := c.log.With(zap.String("service_name", s.Name))
+
+	result, err := c.CheckService(ctx, s)
+	if err != nil {
+		return fmt.Errorf("initial check setup failed: %w", err)
+	}
+
 
 	history := &statushistory.ServiceStatusHistory{
 		ID:           uuid.New(),
 		ServiceID:    s.ID,
-		Status:       status,
-		ResponseTime: respTime,
-		HTTPStatus:   httpStatus,
+		Status:       result.Status,
+		ResponseTime: result.ResponseTime,
+		HTTPStatus:   result.HTTPStatus,
 		CheckedAt:    time.Now(),
 	}
 
 	err = c.HistoryRepo.Create(ctx, history)
 	if err != nil {
-		log.Error("history saving error", zap.String("name", s.Name), zap.Error(err))
+		log.Error("failed to save history to repository", zap.Error(err))
 
 		return fmt.Errorf("failed to save history: %w", err)
+	}
+
+	log.Info("history record saved", zap.String("status", string(history.Status)))
+
+	if history.Status != statushistory.StatusUp {
+		err = c.publishStatusEvent(ctx, history, s, s.URL, result.ErrorMessage)
+		if err != nil {
+			log.Error("status event publish on kafka error", zap.Error(err))
+		}
 	}
 
 	return nil
 }
 
-// func (c *ServiceChecker) notifyIfNeeded(s service.Service, status statushistory.Status) {
-// 	if status != statushistory.StatusUp && c.Notifier != nil {
-// 		err := c.Notifier.Notify(s.Name, string(status)) //nolint:errcheck
-// 		if err != nil {
-// 			log.Error("notifying error", zap.Error(err))
-			
-// 			return fmt.Errorf("failed to notify: %w", err)
-// 		}
-// 	}
+func (c *ServiceChecker) publishStatusEvent(
+	ctx context.Context,
+	history *statushistory.ServiceStatusHistory,
+	s *service.Service,
+	url string,
+	errorMessage string,
+) error {
+	log := c.log.With(zap.String("service_id", history.ServiceID.String()))
 
-// 	log.Info(
-// 		"Service check complete",
-// 		zap.String("service_name", s.Name),
-// 		zap.String("status_check", string(status)),
-// 		zap.Int("http_status", httpStatus),
-// 		zap.Int("response_time_ms", respTime),
-// 	)
+	oldStatus, err := c.HistoryRepo.GetLastStatus(ctx, s.ID)
+	if err != nil {
+		log.Warn("previous status retrieving error", zap.Error(err))
 
-// 	return nil
-// }
+		oldStatus = history.Status
+	}
+
+	newStatus := history.Status
+
+	if oldStatus == newStatus {
+		log.Debug("status unchanged; skipping kafka event publishing", zap.String("status", string(newStatus)))
+
+		return nil
+	}
+
+	messageDetail := fmt.Sprintf("status changed from %s to %s. HTTP: %d, Response Time: %dms",
+		string(oldStatus), string(newStatus), history.HTTPStatus, history.ResponseTime,
+	)
+
+	if errorMessage != "" {
+		messageDetail = fmt.Sprintf("%s error details: %s", messageDetail, errorMessage)
+	}
+
+	event := events.StatusEvent{
+		ServiceName: s.Name,
+		ServiceURL:  s.URL,
+		OldStatus:   string(oldStatus), 
+		NewStatus:   string(newStatus), 
+		Timestamp:   history.CheckedAt,
+		Message:     messageDetail,
+	}
+
+	payload, err := json.Marshal(event)
+	if err != nil {
+		log.Error("status event marshal error", zap.Error(err))
+
+		return fmt.Errorf("failed to marshal event: %w", err)
+	}
+
+	key := history.ServiceID.String()
+	err = c.Producer.Produce(ctx, []byte(key), payload)
+	if err != nil {
+		log.Error("kafka production failed during status change", zap.Error(err), zap.String("service_name", s.Name))
+
+		return fmt.Errorf("failed to send kafka event: %w", err)
+	}
+
+	log.Info("status change event published to kafka", 
+		zap.String("from", string(oldStatus)), 
+		zap.String("to", string(newStatus)))
+
+	return nil
+}

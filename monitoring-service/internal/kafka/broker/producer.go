@@ -1,0 +1,63 @@
+package broker
+
+import (
+	"context"
+	"fmt"
+	"monitoring_service/internal/logger"
+	"time"
+
+	"github.com/segmentio/kafka-go"
+	"go.uber.org/zap"
+)
+
+const (
+	brokerAddress = "localhost:9092"
+	eventTopic    = "events_topic"
+)
+
+type KafkaProducer struct {
+	writer *kafka.Writer
+	log *zap.Logger
+}
+
+func NewProducer(ctx context.Context) *KafkaProducer {
+	log := logger.FromContext(ctx)
+
+	writer := kafka.NewWriter(kafka.WriterConfig{
+		Brokers: []string{brokerAddress},
+		Topic: eventTopic,
+		BatchTimeout: 10 * time.Millisecond,
+		BatchSize: 10,
+		RequiredAcks: int(kafka.RequireAll),
+	})
+
+	log.Info("kafka producer initialized")
+
+	return &KafkaProducer{
+		writer: writer,
+		log: log,
+	}
+}
+
+func (p *KafkaProducer) Close() error {
+	p.log.Info("kafka producer closing...")
+	
+	return p.writer.Close()
+}
+
+func (p *KafkaProducer) Produce(ctx context.Context, key, payload []byte) error {
+	msg := kafka.Message{
+		Key: key,
+		Value: payload,
+		Time: time.Now(),
+	}
+
+	err := p.writer.WriteMessages(ctx, msg)
+	if err != nil {
+		p.log.Error("message writing error", zap.Error(err))
+
+		return fmt.Errorf("failed to write message: %w", err)
+	}
+
+	return nil
+}
