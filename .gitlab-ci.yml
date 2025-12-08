@@ -45,7 +45,7 @@ lint-monitoringservice:
     REDIS_PORT: 6379
   before_script:
     - apk add --no-cache bash git curl
-    - go mod download
+    - go work sync
     - go env -w GOEXPERIMENT=jsonv2
   script:
     - $MIGRATE
