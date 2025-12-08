@@ -4,15 +4,23 @@ package monitoringservice
 import (
 	"context"
 	"log"
+	"net/http"
+	"os"
+	"os/signal"
+	"syscall"
+	"time"
+
 	"monitoring_service/internal/config"
 	"monitoring_service/internal/db"
 	"monitoring_service/internal/db/postgres"
 	"monitoring_service/internal/logger"
-	usecase "monitoring_service/internal/service_checker"
-	"time"
+	"monitoring_service/internal/service_checker"
+	"monitoring_service/internal/transport/http"
 
 	"go.uber.org/zap"
 )
+
+const shutdownTimeout = 10 * time.Second
 
 // TelegramNotifier implements the Notifier interface for Telegram notifications.
 // It sends a notification about a service status change to Telegram.
@@ -27,13 +35,19 @@ func (t *TelegramNotifier) Notify(serviceName string, status string) error {
 
 // Run starts the service checker.
 func Run() {
-	cfg := config.Load()
+	var cfg config.MonitoringServiceConfig
+	err := config.LoadConfig("./config/.example.env", &cfg)
+	if err != nil {
+		panic(err)
+	}
 
 	log := logger.Init(cfg.Environment)
 
 	ctx := logger.ContextWithLogger(context.Background(), log)
 
-	db, err := db.NewPostgresPool(cfg.DatabaseURL)
+	dsn := db.GetDSN(cfg.Postgres)
+
+	db, err := db.NewPostgresPool(dsn)
 	if err != nil {
 		log.Error("failed to connect to db", zap.Error(err))
 	}
@@ -45,12 +59,50 @@ func Run() {
 	historyRepo := postgres.NewStatusHistoryPool(db)
 	notifier := &TelegramNotifier{}
 
-	checker := usecase.New(serviceRepo, historyRepo, notifier)
+	serviceChecker := servicechecker.New(serviceRepo, historyRepo, notifier)
+
+	monitoringService := server.NewMonitoringService(*serviceChecker)
+
+	transport := server.NewServer([]server.Transport{
+		monitoringService,
+	})
+
+	go func() {
+		log.Info("starting HTTP server", zap.String("port", cfg.HTTP.Port))
+		if err := transport.Run(ctx, cfg.HTTP.Port); err != nil && err != http.ErrServerClosed {
+			log.Error("HTTP server error", zap.Error(err))
+		}
+	}()
+
+	log.Info("service checker started")
+	serviceChecker.CheckAll(ctx)
 
 	ticker := time.NewTicker(time.Duration(cfg.CheckIntervalsSecs) * time.Second)
 	defer ticker.Stop()
 
-	log.Info("service checker started")
+	go func() {
+		for {
+			select {
+			case <-ticker.C:
+				serviceChecker.CheckAll(ctx)
+			case <-ctx.Done():
+				return
+			}
+		}
+	}()
 
-	checker.CheckAll(ctx)
+	stop := make(chan os.Signal, 1)
+	signal.Notify(stop, os.Interrupt, syscall.SIGTERM, syscall.SIGINT)
+	<-stop
+
+	log.Info("shutting down...")
+
+	ctxShutdown, cancel := context.WithTimeout(context.Background(), shutdownTimeout)
+	defer cancel()
+
+	if err := transport.Shutdown(ctxShutdown); err != nil {
+		log.Error("HTTP server shutdown failed", zap.Error(err))
+	}
+
+	log.Info("shutdown completed")
 }

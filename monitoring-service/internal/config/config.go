@@ -1,54 +1,45 @@
-// Package config provides the application configuration.
 package config
 
 import (
 	"fmt"
-	"log"
 	"os"
 
-	"github.com/joho/godotenv"
+	"github.com/ilyakaznacheev/cleanenv"
 )
 
-// Config represents the application configuration.
-type Config struct {
-	// DatabaseURL is connection string for PostgreSQL database.
-	DatabaseURL        string
-
-	// ??
-	Environment        string
-
-	// CheckIntervalsSecs is duration (in seconds) between service health checks.
-	CheckIntervalsSecs int
+type MonitoringServiceConfig struct {
+	Environment        string `env:"ENV" env-required:"true"`
+	CheckIntervalsSecs int    `env:"CHECK_INTERVAL_SECONDS" env-default:"60"`
+	Postgres           DatabaseConfig
+	HTTP               HTTPConfig
 }
 
-const defaultCheckIntervalsSecs = 60
-
-// Load loads the configuration from environment variables.
-func Load() *Config {
-	err := godotenv.Load()
-	if err != nil {
-		log.Println(".env not found")
-	}
-
-	return &Config{
-		DatabaseURL:        os.Getenv("DATABASE_URL"),
-		Environment:        os.Getenv("Env"),
-		CheckIntervalsSecs: getEnvAsInt("CHECK_INTERVAL_SECONDS", defaultCheckIntervalsSecs),
-	}
+type DatabaseConfig struct {
+	Host     string `env:"POSTGRES_HOST"     env-required:"true"`
+	Port     string `env:"POSTGRES_PORT"     env-required:"true"`
+	User     string `env:"POSTGRES_USER"     env-required:"true"`
+	Password string `env:"POSTGRES_PASSWORD" env-required:"true"`
+	DBName   string `env:"POSTGRES_DB"       env-required:"true"`
 }
 
-func getEnvAsInt(name string, defaultVal int) int {
-	valStr := os.Getenv(name)
-	if valStr == "" {
-		return defaultVal
-	}
+type HTTPConfig struct {
+	Port string `env:"HTTP_PORT" env-required:"true"`
+}
 
-	var val int
-
-	_, err := fmt.Sscan(valStr, &val)
+func LoadConfig(path string, cfg any) error {
+	err := cleanenv.ReadConfig(path, cfg)
 	if err != nil {
-		return defaultVal
+		if os.IsNotExist(err) {
+			errEnv := cleanenv.ReadEnv(cfg)
+			if errEnv != nil {
+				return fmt.Errorf("failed to load config: no file found and env not set: %w", errEnv)
+			}
+
+			return nil
+		}
+
+		return fmt.Errorf("failed to read config file: %w", err)
 	}
 
-	return val
+	return nil
 }

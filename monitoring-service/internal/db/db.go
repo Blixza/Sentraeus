@@ -4,7 +4,10 @@ package db
 import (
 	"context"
 	"fmt"
+	"net"
 	"time"
+
+	"monitoring_service/internal/config"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -34,4 +37,13 @@ func NewPostgresPool(dsn string) (*pgxpool.Pool, error) {
 	}
 
 	return pool, nil
+}
+
+func GetDSN(databaseConfig config.DatabaseConfig) string {
+	return fmt.Sprintf("postgres://%s:%s@%s/%s?sslmode=disable",
+		databaseConfig.User,
+		databaseConfig.Password,
+		net.JoinHostPort(databaseConfig.Host, databaseConfig.Port),
+		databaseConfig.DBName,
+	)
 }

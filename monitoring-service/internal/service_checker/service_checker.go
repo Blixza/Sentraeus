@@ -77,9 +77,9 @@ func (c *ServiceChecker) CheckAll(ctx context.Context) {
 
 func (c *ServiceChecker) checkService(ctx context.Context, s *service.Service) error {
 	start := time.Now()
-	
+
 	var httpStatus int
-	
+
 	var status statushistory.Status
 
 	log := logger.FromContext(ctx)
@@ -92,7 +92,7 @@ func (c *ServiceChecker) checkService(ctx context.Context, s *service.Service) e
 	if err != nil {
 		log.Error("request creation error", zap.String("name", s.Name), zap.Error(err))
 
-        return fmt.Errorf("failed to create request: %w", err)
+		return fmt.Errorf("failed to create request: %w", err)
 	}
 
 	resp, err := client.Do(req)
@@ -142,7 +142,7 @@ func (c *ServiceChecker) checkService(ctx context.Context, s *service.Service) e
 // 		err := c.Notifier.Notify(s.Name, string(status)) //nolint:errcheck
 // 		if err != nil {
 // 			log.Error("notifying error", zap.Error(err))
-			
+
 // 			return fmt.Errorf("failed to notify: %w", err)
 // 		}
 // 	}

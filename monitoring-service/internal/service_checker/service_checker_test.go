@@ -3,14 +3,15 @@ package servicechecker_test
 import (
 	"context"
 	"errors"
+	"testing"
+	"time"
+
 	"monitoring_service/internal/config"
 	"monitoring_service/internal/db"
 	"monitoring_service/internal/db/postgres"
 	"monitoring_service/internal/domain/service"
 	statushistory "monitoring_service/internal/domain/status_history"
 	usecase "monitoring_service/internal/service_checker"
-	"testing"
-	"time"
 
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/require"
@@ -72,7 +73,6 @@ type MockNotifier struct {
 	LastService string
 	LastStatus  statushistory.Status
 }
-
 
 // Notify sends a notification about a service status change to Telegram.
 func (m *MockNotifier) Notify(serviceName string, status statushistory.Status, msg string) error {
