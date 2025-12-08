@@ -1,3 +1,4 @@
+// Package repository provides a repository for projects.
 package repository
 
 import (
@@ -16,6 +17,7 @@ var (
 	ErrProjectNotFound = errors.New("project not found")
 )
 
+// ProjectRepository is a repository for projects.
 type ProjectRepository interface {
 	Create(ctx context.Context, project model.Project) error
 	Delete(ctx context.Context, projectID uuid.UUID) error
@@ -27,14 +29,17 @@ type ProjectRepository interface {
 
 var _ ProjectRepository = (*PostgresProjectRepository)(nil)
 
+// PostgresProjectRepository is a Postgres repository for projects.
 type PostgresProjectRepository struct {
 	db *pgxpool.Pool
 }
 
+// NewPostgresProjectRepository creates a new PostgresProjectRepository.
 func NewPostgresProjectRepository(db *pgxpool.Pool) *PostgresProjectRepository {
 	return &PostgresProjectRepository{db: db}
 }
 
+// Create creates a new project.
 func (r *PostgresProjectRepository) Create(ctx context.Context, project model.Project) error {
 	query := `INSERT INTO projects (name) VALUES ($1)`
 
@@ -46,12 +51,15 @@ func (r *PostgresProjectRepository) Create(ctx context.Context, project model.Pr
 	return nil
 }
 
+// Delete deletes a project.
+// If the project is not found, ErrProjectNotFound is returned.
 func (r *PostgresProjectRepository) Delete(ctx context.Context, projectID uuid.UUID) error {
 	query := `DELETE FROM projects WHERE id = $1`
 
 	_, err := r.db.Exec(ctx, query, projectID)
 	if err != nil {
 		var pgErr *pgconn.PgError
+
 		ok := errors.As(err, &pgErr)
 
 		if ok && pgErr.Code == "23503" {
@@ -64,6 +72,7 @@ func (r *PostgresProjectRepository) Delete(ctx context.Context, projectID uuid.U
 	return nil
 }
 
+// FindAllByUserID returns all projects for a user.
 func (r *PostgresProjectRepository) FindAllByUserID(ctx context.Context, userID uuid.UUID) ([]model.Project, error) {
 	query := `SELECT id, name FROM projects WHERE user_id = $1`
 
@@ -77,7 +86,8 @@ func (r *PostgresProjectRepository) FindAllByUserID(ctx context.Context, userID 
 	for rows.Next() {
 		var project model.Project
 
-		if err := rows.Scan(&project.ID, &project.Name); err != nil {
+		err := rows.Scan(&project.ID, &project.Name)
+		if err != nil {
 			return nil, fmt.Errorf("failed to scan PostgresProjectRepository.FindAllByUserID: %w", err)
 		}
 
@@ -87,6 +97,7 @@ func (r *PostgresProjectRepository) FindAllByUserID(ctx context.Context, userID 
 	return projects, nil
 }
 
+// AddMember adds a member to a project.
 func (r *PostgresProjectRepository) AddMember(ctx context.Context, projectID uuid.UUID, member model.Member) error {
 	query := `INSERT INTO members (project_id, user_id, role) VALUES ($1, $2, $3)`
 
@@ -98,12 +109,15 @@ func (r *PostgresProjectRepository) AddMember(ctx context.Context, projectID uui
 	return nil
 }
 
+// RemoveMember removes a member from a project.
+// If the project is not found, ErrProjectNotFound is returned.
 func (r *PostgresProjectRepository) RemoveMember(ctx context.Context, projectID uuid.UUID, userID uuid.UUID) error {
 	query := `DELETE FROM members WHERE project_id = $1 AND user_id = $2`
 
 	_, err := r.db.Exec(ctx, query, projectID, userID)
 	if err != nil {
 		var pgErr *pgconn.PgError
+
 		ok := errors.As(err, &pgErr)
 
 		if ok && pgErr.Code == "23503" {

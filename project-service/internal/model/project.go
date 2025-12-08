@@ -6,6 +6,7 @@ import (
 	"github.com/google/uuid"
 )
 
+// Project represents a project.
 type Project struct {
 	ID        uuid.UUID
 	Name      string

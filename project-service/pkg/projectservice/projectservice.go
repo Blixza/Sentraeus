@@ -1,3 +1,4 @@
+// Package projectservice contains the main application logic for the project service.
 package projectservice
 
 import (
@@ -8,12 +9,13 @@ import (
 	"syscall"
 	"time"
 
-	"gitlab.crja72.ru/11-go/sentraeus/project-service/internal/transport/http"
+	httptransport "gitlab.crja72.ru/11-go/sentraeus/project-service/internal/transport/http"
 	"go.uber.org/zap"
 )
 
 const shutdownTimeout = 10 * time.Second
 
+// Run starts the service.
 func Run() {
 	ctx := context.Background()
 
@@ -22,7 +24,7 @@ func Run() {
 		panic(err)
 	}
 
-	transport := http.NewServer([]http.Transport{})
+	transport := httptransport.NewServer([]httptransport.Transport{})
 
 	err = transport.Run(ctx, ":8080")
 	if err != nil {

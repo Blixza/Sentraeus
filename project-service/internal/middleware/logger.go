@@ -1,3 +1,4 @@
+// Package middleware provides middleware for the project service.
 package middleware
 
 import (
@@ -15,7 +16,11 @@ func Logger(log *zap.Logger) func(http.Handler) http.Handler {
 			ctx = logger.WithLogger(ctx, log)
 			r = r.WithContext(ctx)
 
-			log = log.With(zap.String("method", r.Method), zap.String("path", r.URL.Path), zap.String("service", "project-service"))
+			log = log.With(
+				zap.String("method", r.Method),
+				zap.String("path", r.URL.Path),
+				zap.String("service", "project-service"),
+			)
 
 			next.ServeHTTP(w, r)
 		})
