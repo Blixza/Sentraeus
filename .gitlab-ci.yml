@@ -1,6 +1,6 @@
-stages:
-  - lint
-  - test
+# stages:
+#   - lint
+#   - test
 
 .lint-job:
   stage: lint
