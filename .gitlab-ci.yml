@@ -47,13 +47,15 @@ test-authservice:
     - redis
   variables:
     GOPATH: "/go"
+    ENV: prod
     POSTGRES_HOST: postgres
-    POSTGRES_PORT: 5432
+    POSTGRES_PORT: "5432"
     POSTGRES_USER: postgres
     POSTGRES_PASSWORD: password
     POSTGRES_DB: postgres
     REDIS_HOST: redis
-    REDIS_PORT: 6379
+    REDIS_PORT: "6379"
+    HTTP_PORT: "8080"
   variables:
     DIR: ./auth-service
     MIGRATE: go run ./auth-service/cmd/migrate/main.go -command=up -source=file://auth-service/migrations
