@@ -5,8 +5,8 @@ import "github.com/google/uuid"
 
 // Member represents a member of a project.
 type Member struct {
-	ID        uuid.UUID
-	ProjectID uuid.UUID
-	UserID    uuid.UUID
-	Role      string
+	ID        uuid.UUID `json:"id"`
+	ProjectID uuid.UUID `json:"project_id"`
+	UserID    uuid.UUID `json:"user_id"`
+	Role      string    `json:"role"`
 }

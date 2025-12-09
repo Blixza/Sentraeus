@@ -21,6 +21,8 @@ var (
 	ErrInternal = NewHTTPError(http.StatusInternalServerError, "Internal server error", nil)
 	// ErrUnauthorized represents a 401 Unauthorized error.
 	ErrUnauthorized = NewHTTPError(http.StatusUnauthorized, "Unauthorized", nil)
+	// ErrForbidden represents a 403 Forbidden error.
+	ErrForbidden = NewHTTPError(http.StatusForbidden, "Forbidden", nil)
 )
 
 // HTTPError represents an HTTP error with a status code, message, and optional data.

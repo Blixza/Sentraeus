@@ -19,12 +19,14 @@ var (
 
 // ProjectRepository is a repository for projects.
 type ProjectRepository interface {
-	Create(ctx context.Context, project model.Project) error
+	Create(ctx context.Context, createdBy uuid.UUID, project model.Project) error
 	Delete(ctx context.Context, projectID uuid.UUID) error
 	FindAllByUserID(ctx context.Context, userID uuid.UUID) ([]model.Project, error)
+	FindByID(ctx context.Context, projectID uuid.UUID) (model.Project, error)
 
 	AddMember(ctx context.Context, projectID uuid.UUID, member model.Member) error
 	RemoveMember(ctx context.Context, projectID uuid.UUID, userID uuid.UUID) error
+	GetMember(ctx context.Context, projectID uuid.UUID, userID uuid.UUID) (model.Member, error)
 }
 
 var _ ProjectRepository = (*PostgresProjectRepository)(nil)
@@ -40,12 +42,35 @@ func NewPostgresProjectRepository(db *pgxpool.Pool) *PostgresProjectRepository {
 }
 
 // Create creates a new project.
-func (r *PostgresProjectRepository) Create(ctx context.Context, project model.Project) error {
-	query := `INSERT INTO projects (name) VALUES ($1)`
+func (r *PostgresProjectRepository) Create(ctx context.Context, createdBy uuid.UUID, project model.Project) error {
+	tx, err := r.db.Begin(ctx)
+	if err != nil {
+		return fmt.Errorf("failed to begin transaction: %w", err)
+	}
 
-	_, err := r.db.Exec(ctx, query, project.Name)
+	defer func() {
+		_ = tx.Rollback(ctx)
+	}()
+
+	query := `INSERT INTO projects (name) VALUES ($1) RETURNING id`
+
+	var projectID uuid.UUID
+
+	err = tx.QueryRow(ctx, query, project.Name).Scan(&projectID)
 	if err != nil {
 		return fmt.Errorf("failed to exec PostgresProjectRepository.Create: %w", err)
+	}
+
+	query = `INSERT INTO members (project_id, user_id, role) VALUES ($1, $2, $3)`
+
+	_, err = tx.Exec(ctx, query, projectID, createdBy, "owner")
+	if err != nil {
+		return fmt.Errorf("failed to exec PostgresProjectRepository.Create: %w", err)
+	}
+
+	err = tx.Commit(ctx)
+	if err != nil {
+		return fmt.Errorf("failed to commit transaction: %w", err)
 	}
 
 	return nil
@@ -74,7 +99,10 @@ func (r *PostgresProjectRepository) Delete(ctx context.Context, projectID uuid.U
 
 // FindAllByUserID returns all projects for a user.
 func (r *PostgresProjectRepository) FindAllByUserID(ctx context.Context, userID uuid.UUID) ([]model.Project, error) {
-	query := `SELECT id, name FROM projects WHERE user_id = $1`
+	query := `SELECT p.id, p.name, p.created_at
+FROM projects p
+JOIN members m ON m.project_id = p.id
+WHERE m.user_id = $1;`
 
 	rows, err := r.db.Query(ctx, query, userID)
 	if err != nil {
@@ -86,7 +114,7 @@ func (r *PostgresProjectRepository) FindAllByUserID(ctx context.Context, userID 
 	for rows.Next() {
 		var project model.Project
 
-		err := rows.Scan(&project.ID, &project.Name)
+		err := rows.Scan(&project.ID, &project.Name, &project.CreatedAt)
 		if err != nil {
 			return nil, fmt.Errorf("failed to scan PostgresProjectRepository.FindAllByUserID: %w", err)
 		}
@@ -95,6 +123,29 @@ func (r *PostgresProjectRepository) FindAllByUserID(ctx context.Context, userID 
 	}
 
 	return projects, nil
+}
+
+// FindByID returns a project by ID.
+// If the project is not found, ErrProjectNotFound is returned.
+func (r *PostgresProjectRepository) FindByID(ctx context.Context, projectID uuid.UUID) (model.Project, error) {
+	query := `SELECT id, name, created_at FROM projects WHERE id = $1`
+
+	var project model.Project
+
+	err := r.db.QueryRow(ctx, query, projectID).Scan(&project.ID, &project.Name, &project.CreatedAt)
+	if err != nil {
+		var pgErr *pgconn.PgError
+
+		ok := errors.As(err, &pgErr)
+
+		if ok && pgErr.Code == "23503" {
+			return model.Project{}, ErrProjectNotFound
+		}
+
+		return model.Project{}, fmt.Errorf("failed to exec PostgresProjectRepository.FindByID: %w", err)
+	}
+
+	return project, nil
 }
 
 // AddMember adds a member to a project.
@@ -128,4 +179,26 @@ func (r *PostgresProjectRepository) RemoveMember(ctx context.Context, projectID 
 	}
 
 	return nil
+}
+
+// GetMember returns a member by project ID and user ID.
+func (r *PostgresProjectRepository) GetMember(ctx context.Context, projectID uuid.UUID, userID uuid.UUID) (model.Member, error) {
+	query := `SELECT id, project_id, user_id, role FROM members WHERE project_id = $1 AND user_id = $2`
+
+	var member model.Member
+
+	err := r.db.QueryRow(ctx, query, projectID, userID).Scan(&member.ID, &member.ProjectID, &member.UserID, &member.Role)
+	if err != nil {
+		var pgErr *pgconn.PgError
+
+		ok := errors.As(err, &pgErr)
+
+		if ok && pgErr.Code == "23503" {
+			return model.Member{}, ErrProjectNotFound
+		}
+
+		return model.Member{}, fmt.Errorf("failed to exec PostgresProjectRepository.GetMember: %w", err)
+	}
+
+	return member, nil
 }

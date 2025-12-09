@@ -49,7 +49,19 @@ services:
       postgres-authservice:
         condition: service_healthy
     command: [ "-command", "up", "-source", "file:///app/migrations" ]
+  postgres-projectservice:
+    image: postgres:alpine
+    env_file:
+      - ./project-service/config/.env
+    ports:
+      - "5433:5432"
+    volumes:
+      - postgres_projectservice_data:/var/lib/postgresql/data
+    restart: unless-stopped
+    healthcheck:
+      test: [ "CMD", "pg_isready", "-U", "postgres" ]
 
 volumes:
   postgres_authservice_data:
   redis_authservice_data:
+  postgres_projectservice_data:

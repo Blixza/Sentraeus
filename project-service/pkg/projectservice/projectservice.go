@@ -9,7 +9,14 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/golang-jwt/jwt/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
+	"gitlab.crja72.ru/11-go/sentraeus/project-service/internal/config"
+	"gitlab.crja72.ru/11-go/sentraeus/project-service/internal/db"
+	"gitlab.crja72.ru/11-go/sentraeus/project-service/internal/repository"
+	"gitlab.crja72.ru/11-go/sentraeus/project-service/internal/service"
 	httptransport "gitlab.crja72.ru/11-go/sentraeus/project-service/internal/transport/http"
+	"gitlab.crja72.ru/11-go/sentraeus/shared/logger"
 	"go.uber.org/zap"
 )
 
@@ -19,14 +26,43 @@ const shutdownTimeout = 10 * time.Second
 func Run() {
 	ctx := context.Background()
 
-	log, err := initLogger("development")
+	var cfg config.ProjectServiceConfig
+
+	err := config.LoadConfig("./config/.env", &cfg)
 	if err != nil {
 		panic(err)
 	}
 
-	transport := httptransport.NewServer([]httptransport.Transport{})
+	log, err := initLogger(cfg.Env)
+	if err != nil {
+		panic(err)
+	}
 
-	err = transport.Run(ctx, ":8080")
+	ctx = logger.WithLogger(ctx, log)
+
+	dsn := db.GetDSN(cfg.Postgres)
+
+	pool, err := pgxpool.New(ctx, dsn)
+	if err != nil {
+		panic(err)
+	}
+
+	pubkey, err := jwt.ParseRSAPublicKeyFromPEM([]byte(cfg.PublicJWTKey))
+	if err != nil {
+		panic(err)
+	}
+
+	projectRepository := repository.NewPostgresProjectRepository(pool)
+
+	projectService := service.NewProjectServicePostgres(projectRepository)
+
+	projectTransport := httptransport.NewProjectService(projectService, pubkey)
+
+	transport := httptransport.NewServer([]httptransport.Transport{
+		projectTransport,
+	})
+
+	err = transport.Run(ctx, cfg.HTTP.Port)
 	if err != nil {
 		panic(err)
 	}
