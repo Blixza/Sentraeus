@@ -15,6 +15,7 @@ import (
 	"gitlab.crja72.ru/11-go/sentraeus/project-service/internal/db"
 	"gitlab.crja72.ru/11-go/sentraeus/project-service/internal/repository"
 	"gitlab.crja72.ru/11-go/sentraeus/project-service/internal/service"
+	grpctransport "gitlab.crja72.ru/11-go/sentraeus/project-service/internal/transport/grpc"
 	httptransport "gitlab.crja72.ru/11-go/sentraeus/project-service/internal/transport/http"
 	"gitlab.crja72.ru/11-go/sentraeus/shared/logger"
 	"go.uber.org/zap"
@@ -23,6 +24,8 @@ import (
 const shutdownTimeout = 10 * time.Second
 
 // Run starts the service.
+//
+//nolint:funlen
 func Run() {
 	ctx := context.Background()
 
@@ -53,10 +56,15 @@ func Run() {
 	}
 
 	projectRepository := repository.NewPostgresProjectRepository(pool)
-
 	projectService := service.NewProjectServicePostgres(projectRepository)
 
 	projectTransport := httptransport.NewProjectService(projectService, pubkey)
+	grpcTransport := grpctransport.NewServer(projectService)
+
+	err = grpcTransport.Run(ctx, cfg.GRPC.Port)
+	if err != nil {
+		panic(err)
+	}
 
 	transport := httptransport.NewServer([]httptransport.Transport{
 		projectTransport,
@@ -75,6 +83,11 @@ func Run() {
 	defer cancel()
 
 	err = transport.Shutdown(ctx)
+	if err != nil {
+		log.Error("shutdown failed", zap.Error(err))
+	}
+
+	err = grpcTransport.Shutdown(ctx)
 	if err != nil {
 		log.Error("shutdown failed", zap.Error(err))
 	}

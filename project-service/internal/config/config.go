@@ -14,6 +14,12 @@ type ProjectServiceConfig struct {
 	Postgres     DatabaseConfig
 	PublicJWTKey string `env:"PUBLIC_JWT_KEY" env-required:"true"`
 	HTTP         HTTPConfig
+	GRPC         GRPCConfig
+}
+
+// GRPCConfig holds the gRPC server configuration.
+type GRPCConfig struct {
+	Port string `env:"GRPC_PORT" env-required:"true"`
 }
 
 // DatabaseConfig holds the PostgreSQL database configuration.

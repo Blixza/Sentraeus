@@ -7,6 +7,7 @@ import (
 	"fmt"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"gitlab.crja72.ru/11-go/sentraeus/project-service/internal/model"
@@ -15,6 +16,9 @@ import (
 var (
 	// ErrProjectNotFound is returned when a project is not found in the repository.
 	ErrProjectNotFound = errors.New("project not found")
+
+	// ErrMemberNotFound is returned when a member is not found in the repository.
+	ErrMemberNotFound = errors.New("member not found")
 )
 
 // ProjectRepository is a repository for projects.
@@ -193,10 +197,13 @@ func (r *PostgresProjectRepository) GetMember(
 
 	err := r.db.QueryRow(ctx, query, projectID, userID).Scan(&member.ID, &member.ProjectID, &member.UserID, &member.Role)
 	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return model.Member{}, ErrMemberNotFound
+		}
+
 		var pgErr *pgconn.PgError
 
 		ok := errors.As(err, &pgErr)
-
 		if ok && pgErr.Code == "23503" {
 			return model.Member{}, ErrProjectNotFound
 		}
