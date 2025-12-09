@@ -8,6 +8,7 @@ import (
 	"github.com/ilyakaznacheev/cleanenv"
 )
 
+// ProjectServiceConfig holds the configuration for the project service.
 type ProjectServiceConfig struct {
 	Env          string `env:"ENV" env-required:"true"`
 	Postgres     DatabaseConfig
@@ -15,6 +16,7 @@ type ProjectServiceConfig struct {
 	HTTP         HTTPConfig
 }
 
+// DatabaseConfig holds the PostgreSQL database configuration.
 type DatabaseConfig struct {
 	Host     string `env:"POSTGRES_HOST"     env-required:"true"`
 	Port     string `env:"POSTGRES_PORT"     env-required:"true"`

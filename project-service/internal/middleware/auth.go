@@ -14,21 +14,16 @@ import (
 
 type userIDKey struct{}
 
+// JWTAuth is a middleware that extracts the user ID from the JWT token and injects it into the request context.
 func JWTAuth(jwtPublicKey *rsa.PublicKey) func(next httperror.HandlerFunc) httperror.HandlerFunc {
 	return func(next httperror.HandlerFunc) httperror.HandlerFunc {
 		return func(w http.ResponseWriter, r *http.Request) error {
 			ctx := r.Context()
 
-			authorization := r.Header.Get("Authorization")
-			if authorization == "" {
+			tokenString, ok := getTokenString(r)
+			if !ok {
 				return httperror.ErrUnauthorized
 			}
-
-			if !strings.HasPrefix(authorization, "Bearer ") {
-				return httperror.ErrUnauthorized
-			}
-
-			tokenString := strings.TrimPrefix(authorization, "Bearer ")
 
 			token, err := jwt.Parse(tokenString, func(t *jwt.Token) (any, error) {
 				if _, ok := t.Method.(*jwt.SigningMethodRSA); !ok {
@@ -61,7 +56,11 @@ func JWTAuth(jwtPublicKey *rsa.PublicKey) func(next httperror.HandlerFunc) httpe
 				return httperror.ErrUnauthorized
 			}
 
-			userID := claims["user_id"].(string)
+			userID, ok := claims["user_id"].(string)
+			if !ok {
+				return httperror.ErrUnauthorized
+			}
+
 			id, err := uuid.Parse(userID)
 			if err != nil {
 				return httperror.ErrUnauthorized
@@ -75,6 +74,25 @@ func JWTAuth(jwtPublicKey *rsa.PublicKey) func(next httperror.HandlerFunc) httpe
 	}
 }
 
+func getTokenString(r *http.Request) (string, bool) {
+	authorization := r.Header.Get("Authorization")
+	if authorization == "" {
+		return "", false
+	}
+
+	if !strings.HasPrefix(authorization, "Bearer ") {
+		return "", false
+	}
+
+	return strings.TrimPrefix(authorization, "Bearer "), true
+}
+
+// GetUserID returns the user ID from the request context.
 func GetUserID(r *http.Request) uuid.UUID {
-	return r.Context().Value(userIDKey{}).(uuid.UUID)
+	id, ok := r.Context().Value(userIDKey{}).(uuid.UUID)
+	if !ok {
+		return uuid.Nil
+	}
+
+	return id
 }

@@ -18,18 +18,21 @@ import (
 	"go.uber.org/zap"
 )
 
+// ProjectService represents the HTTP transport layer for the project service.
 type ProjectService struct {
 	projectService service.ProjectService
 	validator      *validate.Validator
 	jwtPublicKey   *rsa.PublicKey
 }
 
+// NewProjectService creates a new ProjectService.
 func NewProjectService(projectService service.ProjectService, jwtPublicKey *rsa.PublicKey) *ProjectService {
 	validator := validate.New()
 
 	return &ProjectService{projectService: projectService, validator: validator, jwtPublicKey: jwtPublicKey}
 }
 
+// RegisterRoutes registers the routes for the project service.
 func (p *ProjectService) RegisterRoutes(router *http.ServeMux) {
 	jwtMiddleware := middleware.JWTAuth(p.jwtPublicKey)
 
@@ -44,10 +47,12 @@ func (p *ProjectService) RegisterRoutes(router *http.ServeMux) {
 	))
 }
 
+// CreateProjectRequest represents the request body for creating a project.
 type CreateProjectRequest struct {
 	Name string `json:"name" validate:"required"`
 }
 
+// Create handles project creation requests.
 func (p *ProjectService) Create(w http.ResponseWriter, r *http.Request) error {
 	ctx := r.Context()
 	userID := middleware.GetUserID(r)
@@ -75,19 +80,29 @@ func (p *ProjectService) Create(w http.ResponseWriter, r *http.Request) error {
 		}())
 	}
 
-	err = p.projectService.Create(ctx, userID, model.Project{
-		Name: data.Name,
-	})
-
+	err = p.projectService.Create(ctx, userID,
+		//nolint:exhaustruct
+		model.Project{
+			Name: data.Name,
+		},
+	)
 	if err != nil {
 		log.Error("failed to create project", zap.Error(err))
 
 		return httperror.ErrInternal
 	}
 
-	return httputil.WriteJSON(w, response.Ok("Ok", nil))
+	err = httputil.WriteJSON(w, response.Ok("Ok", nil))
+	if err != nil {
+		log.Error("failed to write json", zap.Error(err))
+
+		return httperror.ErrInternal
+	}
+
+	return nil
 }
 
+// GetProjects handles project retrieval requests.
 func (p *ProjectService) GetProjects(w http.ResponseWriter, r *http.Request) error {
 	ctx := r.Context()
 	userID := middleware.GetUserID(r)
@@ -100,9 +115,17 @@ func (p *ProjectService) GetProjects(w http.ResponseWriter, r *http.Request) err
 		return httperror.ErrInternal
 	}
 
-	return httputil.WriteJSON(w, response.Ok("Ok", projects))
+	err = httputil.WriteJSON(w, response.Ok("Ok", projects))
+	if err != nil {
+		log.Error("failed to write json", zap.Error(err))
+
+		return httperror.ErrInternal
+	}
+
+	return nil
 }
 
+// Delete handles project deletion requests.
 func (p *ProjectService) Delete(w http.ResponseWriter, r *http.Request) error {
 	ctx := r.Context()
 	userID := middleware.GetUserID(r)
@@ -126,5 +149,12 @@ func (p *ProjectService) Delete(w http.ResponseWriter, r *http.Request) error {
 		return httperror.ErrInternal
 	}
 
-	return httputil.WriteJSON(w, response.Ok("Ok", nil))
+	err = httputil.WriteJSON(w, response.Ok("Ok", nil))
+	if err != nil {
+		log.Error("failed to write json", zap.Error(err))
+
+		return httperror.ErrInternal
+	}
+
+	return nil
 }

@@ -182,7 +182,11 @@ func (r *PostgresProjectRepository) RemoveMember(ctx context.Context, projectID 
 }
 
 // GetMember returns a member by project ID and user ID.
-func (r *PostgresProjectRepository) GetMember(ctx context.Context, projectID uuid.UUID, userID uuid.UUID) (model.Member, error) {
+func (r *PostgresProjectRepository) GetMember(
+	ctx context.Context,
+	projectID uuid.UUID,
+	userID uuid.UUID,
+) (model.Member, error) {
 	query := `SELECT id, project_id, user_id, role FROM members WHERE project_id = $1 AND user_id = $2`
 
 	var member model.Member

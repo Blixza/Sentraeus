@@ -12,6 +12,7 @@ import (
 )
 
 var (
+	// ErrOnlyOwnerCanDeleteProject is returned when a user is not the owner of a project.
 	ErrOnlyOwnerCanDeleteProject = errors.New("only owner can delete project")
 )
 
@@ -107,7 +108,11 @@ func (s *ProjectServicePostgres) RemoveMember(ctx context.Context, projectID uui
 }
 
 // GetMember returns a member by project ID and user ID.
-func (s *ProjectServicePostgres) GetMember(ctx context.Context, projectID uuid.UUID, userID uuid.UUID) (model.Member, error) {
+func (s *ProjectServicePostgres) GetMember(
+	ctx context.Context,
+	projectID uuid.UUID,
+	userID uuid.UUID,
+) (model.Member, error) {
 	member, err := s.projectRepository.GetMember(ctx, projectID, userID)
 	if err != nil {
 		return model.Member{}, fmt.Errorf("failed to get member: %w", err)
