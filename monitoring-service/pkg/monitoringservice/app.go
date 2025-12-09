@@ -15,9 +15,10 @@ import (
 	"monitoring_service/internal/db/postgres"
 	"monitoring_service/internal/kafka/broker"
 	"monitoring_service/internal/logger"
-	"monitoring_service/internal/service_checker"
-	"monitoring_service/internal/transport/http"
+	servicechecker "monitoring_service/internal/service_checker"
+	server "monitoring_service/internal/transport/http"
 
+	"github.com/golang-jwt/jwt/v5"
 	"go.uber.org/zap"
 )
 
@@ -46,6 +47,12 @@ func Run() {
 
 	ctx := logger.ContextWithLogger(context.Background(), log)
 
+	jwtPubKey, err := jwt.ParseRSAPublicKeyFromPEM([]byte(cfg.JWTPublicKey))
+
+	if err != nil {
+		log.Error("failed to parse JWT public key", zap.Error(err))
+	}
+
 	dsn := db.GetDSN(cfg.Postgres)
 
 	db, err := db.NewPostgresPool(dsn)
@@ -65,7 +72,7 @@ func Run() {
 
 	serviceChecker := servicechecker.New(serviceRepo, historyRepo, producer, log, notifier)
 
-	monitoringService := server.NewMonitoringService(*serviceChecker)
+	monitoringService := server.NewMonitoringService(*serviceChecker, jwtPubKey)
 
 	transport := server.NewServer([]server.Transport{
 		monitoringService,
@@ -83,7 +90,7 @@ func Run() {
 
 	ticker := time.NewTicker(time.Duration(cfg.CheckIntervalsSecs) * time.Second)
 	defer ticker.Stop()
-	
+
 	consumer := broker.NewConsumer(ctx, "notification-service-group")
 	defer consumer.Close()
 

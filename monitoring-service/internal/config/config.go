@@ -12,6 +12,7 @@ type MonitoringServiceConfig struct {
 	CheckIntervalsSecs int    `env:"CHECK_INTERVAL_SECONDS" env-default:"60"`
 	Postgres           DatabaseConfig
 	HTTP               HTTPConfig
+	JWTPublicKey       string `env:"JWT_PUBLIC_KEY" env-required:"true"`
 }
 
 type DatabaseConfig struct {

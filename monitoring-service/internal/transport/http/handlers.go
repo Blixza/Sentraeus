@@ -1,6 +1,7 @@
 package server
 
 import (
+	"crypto/rsa"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -10,9 +11,12 @@ import (
 	"monitoring_service/internal/db/postgres"
 	"monitoring_service/internal/domain/service"
 	"monitoring_service/internal/logger"
-	"monitoring_service/internal/service_checker"
+	"monitoring_service/internal/middleware"
+	servicechecker "monitoring_service/internal/service_checker"
 
+	"gitlab.crja72.ru/11-go/sentraeus/shared/httperror"
 	"gitlab.crja72.ru/11-go/sentraeus/shared/response"
+	"gitlab.crja72.ru/11-go/sentraeus/shared/validate"
 
 	"github.com/go-playground/validator/v10"
 	"github.com/google/uuid"
@@ -22,20 +26,44 @@ import (
 type MonitoringService struct {
 	monitoringService servicechecker.ServiceChecker
 	repo              *postgres.ServiceRepo
+	validator         *validate.Validator
+	jwtPublicKey      *rsa.PublicKey
 }
 
-func NewMonitoringService(monitoringService servicechecker.ServiceChecker) *MonitoringService {
+func NewMonitoringService(monitoringService servicechecker.ServiceChecker, jwtPublicKey *rsa.PublicKey) *MonitoringService {
+	validator := validate.New()
+
 	return &MonitoringService{
+		validator:         validator,
 		monitoringService: monitoringService,
 		repo:              monitoringService.ServiceRepo,
+		jwtPublicKey:      jwtPublicKey,
 	}
 }
 
 func (s *MonitoringService) RegisterRoutes(router *http.ServeMux) {
-	router.HandleFunc("POST /create", s.handleError(s.Create))
-	router.HandleFunc("PUT /update", s.handleError(s.Update))
-	router.HandleFunc("POST /delete", s.handleError(s.Delete))
-	router.HandleFunc("POST  /check-all", s.handleError(s.CheckAll))
+	authMiddleware := middleware.JWTAuth(s.jwtPublicKey)
+
+	router.HandleFunc("POST /create",
+		httperror.HandleError(
+			authMiddleware(s.Create),
+		),
+	)
+	router.HandleFunc("PUT /update",
+		httperror.HandleError(
+			authMiddleware(s.Update),
+		),
+	)
+	router.HandleFunc("POST /delete",
+		httperror.HandleError(
+			authMiddleware(s.Delete),
+		),
+	)
+	router.HandleFunc("POST /check-all",
+		httperror.HandleError(
+			authMiddleware(s.CheckAll),
+		),
+	)
 }
 
 type CreateRequest struct {
