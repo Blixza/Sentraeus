@@ -29,6 +29,11 @@ lint-monitoringservice:
   variables:
     DIR: ./monitoring-service
 
+lint-projectservice:
+  extends: .lint-job
+  variables:
+    DIR: ./project-service
+
 .test-job:
   stage: test
   image: golang:alpine
@@ -64,3 +69,19 @@ test-shared:
   variables:
     DIR: ./shared
     MIGRATE: echo "No migration needed"
+
+test-projectservice:
+  extends: .test-job
+  services:
+    - postgres
+  variables:
+    GOPATH: "/go"
+    ENV: prod
+    POSTGRES_HOST: postgres
+    POSTGRES_PORT: "5432"
+    POSTGRES_USER: postgres
+    POSTGRES_PASSWORD: password
+    POSTGRES_DB: postgres
+    HTTP_PORT: "8080"
+    DIR: ./project-service
+    MIGRATE: go run ./project-service/cmd/migrate/main.go -command=up -source=file://project-service/migrations
