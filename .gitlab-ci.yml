@@ -38,13 +38,13 @@ lint-projectservice:
   stage: test
   image: golang:alpine
   before_script:
-    - apk add --no-cache bash git curl
+    - apk add --no-cache bash git curl postgresql-client
     - go work sync
     - go env -w GOEXPERIMENT=jsonv2
   script:
+    - psql "postgres://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-password}@${POSTGRES_HOST:-postgres}:${POSTGRES_PORT:-5432}/${POSTGRES_DB:-postgres}?sslmode=disable" -f ./init.sql
     - $MIGRATE
     - go test $DIR/...
-    - psql "postgres://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-password}@${POSTGRES_HOST:-postgres}:${POSTGRES_PORT:-5432}/${POSTGRES_DB:-postgres}?sslmode=disable" -f ./init.sql
 
 test-authservice:
   extends: .test-job
