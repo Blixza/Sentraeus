@@ -2,7 +2,7 @@
 // versions:
 // 	protoc-gen-go v1.36.10
 // 	protoc        v6.33.2
-// source: contract/contract.proto
+// source: contract.proto
 
 package contract
 
@@ -31,7 +31,7 @@ type ExistsUserInProjectRequest struct {
 
 func (x *ExistsUserInProjectRequest) Reset() {
 	*x = ExistsUserInProjectRequest{}
-	mi := &file_contract_contract_proto_msgTypes[0]
+	mi := &file_contract_proto_msgTypes[0]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -43,7 +43,7 @@ func (x *ExistsUserInProjectRequest) String() string {
 func (*ExistsUserInProjectRequest) ProtoMessage() {}
 
 func (x *ExistsUserInProjectRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_contract_contract_proto_msgTypes[0]
+	mi := &file_contract_proto_msgTypes[0]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -56,7 +56,7 @@ func (x *ExistsUserInProjectRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ExistsUserInProjectRequest.ProtoReflect.Descriptor instead.
 func (*ExistsUserInProjectRequest) Descriptor() ([]byte, []int) {
-	return file_contract_contract_proto_rawDescGZIP(), []int{0}
+	return file_contract_proto_rawDescGZIP(), []int{0}
 }
 
 func (x *ExistsUserInProjectRequest) GetUserId() string {
@@ -83,7 +83,7 @@ type ExistsUserInProjectResponse struct {
 
 func (x *ExistsUserInProjectResponse) Reset() {
 	*x = ExistsUserInProjectResponse{}
-	mi := &file_contract_contract_proto_msgTypes[1]
+	mi := &file_contract_proto_msgTypes[1]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -95,7 +95,7 @@ func (x *ExistsUserInProjectResponse) String() string {
 func (*ExistsUserInProjectResponse) ProtoMessage() {}
 
 func (x *ExistsUserInProjectResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_contract_contract_proto_msgTypes[1]
+	mi := &file_contract_proto_msgTypes[1]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -108,7 +108,7 @@ func (x *ExistsUserInProjectResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ExistsUserInProjectResponse.ProtoReflect.Descriptor instead.
 func (*ExistsUserInProjectResponse) Descriptor() ([]byte, []int) {
-	return file_contract_contract_proto_rawDescGZIP(), []int{1}
+	return file_contract_proto_rawDescGZIP(), []int{1}
 }
 
 func (x *ExistsUserInProjectResponse) GetExists() bool {
@@ -125,11 +125,11 @@ func (x *ExistsUserInProjectResponse) GetRole() string {
 	return ""
 }
 
-var File_contract_contract_proto protoreflect.FileDescriptor
+var File_contract_proto protoreflect.FileDescriptor
 
-const file_contract_contract_proto_rawDesc = "" +
+const file_contract_proto_rawDesc = "" +
 	"\n" +
-	"\x17contract/contract.proto\x12\x12project_monitoring\"T\n" +
+	"\x0econtract.proto\x12\x12project_monitoring\"T\n" +
 	"\x1aExistsUserInProjectRequest\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\tR\x06userId\x12\x1d\n" +
 	"\n" +
@@ -141,23 +141,23 @@ const file_contract_contract_proto_rawDesc = "" +
 	"\x13ExistsUserInProject\x12..project_monitoring.ExistsUserInProjectRequest\x1a/.project_monitoring.ExistsUserInProjectResponseB2Z0gitlab.crja72.ru/11-go/sentraeus/shared;contractb\x06proto3"
 
 var (
-	file_contract_contract_proto_rawDescOnce sync.Once
-	file_contract_contract_proto_rawDescData []byte
+	file_contract_proto_rawDescOnce sync.Once
+	file_contract_proto_rawDescData []byte
 )
 
-func file_contract_contract_proto_rawDescGZIP() []byte {
-	file_contract_contract_proto_rawDescOnce.Do(func() {
-		file_contract_contract_proto_rawDescData = protoimpl.X.CompressGZIP(unsafe.Slice(unsafe.StringData(file_contract_contract_proto_rawDesc), len(file_contract_contract_proto_rawDesc)))
+func file_contract_proto_rawDescGZIP() []byte {
+	file_contract_proto_rawDescOnce.Do(func() {
+		file_contract_proto_rawDescData = protoimpl.X.CompressGZIP(unsafe.Slice(unsafe.StringData(file_contract_proto_rawDesc), len(file_contract_proto_rawDesc)))
 	})
-	return file_contract_contract_proto_rawDescData
+	return file_contract_proto_rawDescData
 }
 
-var file_contract_contract_proto_msgTypes = make([]protoimpl.MessageInfo, 2)
-var file_contract_contract_proto_goTypes = []any{
+var file_contract_proto_msgTypes = make([]protoimpl.MessageInfo, 2)
+var file_contract_proto_goTypes = []any{
 	(*ExistsUserInProjectRequest)(nil),  // 0: project_monitoring.ExistsUserInProjectRequest
 	(*ExistsUserInProjectResponse)(nil), // 1: project_monitoring.ExistsUserInProjectResponse
 }
-var file_contract_contract_proto_depIdxs = []int32{
+var file_contract_proto_depIdxs = []int32{
 	0, // 0: project_monitoring.ProjectMonitoringService.ExistsUserInProject:input_type -> project_monitoring.ExistsUserInProjectRequest
 	1, // 1: project_monitoring.ProjectMonitoringService.ExistsUserInProject:output_type -> project_monitoring.ExistsUserInProjectResponse
 	1, // [1:2] is the sub-list for method output_type
@@ -167,26 +167,26 @@ var file_contract_contract_proto_depIdxs = []int32{
 	0, // [0:0] is the sub-list for field type_name
 }
 
-func init() { file_contract_contract_proto_init() }
-func file_contract_contract_proto_init() {
-	if File_contract_contract_proto != nil {
+func init() { file_contract_proto_init() }
+func file_contract_proto_init() {
+	if File_contract_proto != nil {
 		return
 	}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
-			RawDescriptor: unsafe.Slice(unsafe.StringData(file_contract_contract_proto_rawDesc), len(file_contract_contract_proto_rawDesc)),
+			RawDescriptor: unsafe.Slice(unsafe.StringData(file_contract_proto_rawDesc), len(file_contract_proto_rawDesc)),
 			NumEnums:      0,
 			NumMessages:   2,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
-		GoTypes:           file_contract_contract_proto_goTypes,
-		DependencyIndexes: file_contract_contract_proto_depIdxs,
-		MessageInfos:      file_contract_contract_proto_msgTypes,
+		GoTypes:           file_contract_proto_goTypes,
+		DependencyIndexes: file_contract_proto_depIdxs,
+		MessageInfos:      file_contract_proto_msgTypes,
 	}.Build()
-	File_contract_contract_proto = out.File
-	file_contract_contract_proto_goTypes = nil
-	file_contract_contract_proto_depIdxs = nil
+	File_contract_proto = out.File
+	file_contract_proto_goTypes = nil
+	file_contract_proto_depIdxs = nil
 }

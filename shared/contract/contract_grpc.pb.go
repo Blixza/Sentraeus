@@ -2,7 +2,7 @@
 // versions:
 // - protoc-gen-go-grpc v1.6.0
 // - protoc             v6.33.2
-// source: contract/contract.proto
+// source: contract.proto
 
 package contract
 
@@ -118,5 +118,5 @@ var ProjectMonitoringService_ServiceDesc = grpc.ServiceDesc{
 		},
 	},
 	Streams:  []grpc.StreamDesc{},
-	Metadata: "contract/contract.proto",
+	Metadata: "contract.proto",
 }
