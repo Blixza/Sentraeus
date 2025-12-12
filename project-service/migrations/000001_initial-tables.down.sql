@@ -1,2 +1,4 @@
-DROP TABLE IF EXISTS members CASCADE;
-DROP TABLE IF EXISTS projects CASCADE;
+DROP TABLE IF EXISTS project.members;
+DROP TABLE IF EXISTS project.projects;
+
+DROP SCHEMA IF EXISTS project;
