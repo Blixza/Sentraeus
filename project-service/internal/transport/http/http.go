@@ -1,4 +1,5 @@
-package http
+// Package httptransport provides HTTP transport services.
+package httptransport
 
 import (
 	"context"

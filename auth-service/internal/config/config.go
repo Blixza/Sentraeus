@@ -28,12 +28,14 @@ type AuthServiceConfig struct {
 // User specifies the database user.
 // Password specifies the database password.
 // DBName specifies the name of the database.
+// PostgresSchema specifies the schema for the PostgreSQL database.
 type DatabaseConfig struct {
-	Host     string `env:"POSTGRES_HOST"     env-required:"true"`
-	Port     string `env:"POSTGRES_PORT"     env-required:"true"`
-	User     string `env:"POSTGRES_USER"     env-required:"true"`
-	Password string `env:"POSTGRES_PASSWORD" env-required:"true"`
-	DBName   string `env:"POSTGRES_DB"       env-required:"true"`
+	Host           string `env:"POSTGRES_HOST"     env-required:"true"`
+	Port           string `env:"POSTGRES_PORT"     env-required:"true"`
+	User           string `env:"POSTGRES_USER"     env-required:"true"`
+	Password       string `env:"POSTGRES_PASSWORD" env-required:"true"`
+	DBName         string `env:"POSTGRES_DB"       env-required:"true"`
+	PostgresSchema string `env:"POSTGRES_SCHEMA"   env-required:"true"`
 }
 
 // RedisConfig holds the Redis database configuration.

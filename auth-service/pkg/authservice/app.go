@@ -16,7 +16,7 @@ import (
 	"gitlab.crja72.ru/11-go/sentraeus/auth-service/internal/db"
 	"gitlab.crja72.ru/11-go/sentraeus/auth-service/internal/repository"
 	"gitlab.crja72.ru/11-go/sentraeus/auth-service/internal/service"
-	"gitlab.crja72.ru/11-go/sentraeus/auth-service/internal/transport/http"
+	httptransport "gitlab.crja72.ru/11-go/sentraeus/auth-service/internal/transport/http"
 	"gitlab.crja72.ru/11-go/sentraeus/shared/logger"
 	"go.uber.org/zap"
 )
@@ -68,11 +68,11 @@ func Run() {
 
 	authService := service.NewAuthService(userService, cachedSessionService, cfg.PrivateJWTKey)
 
-	userHTTP := http.NewUserService(userService, cachedSessionService)
+	userHTTP := httptransport.NewUserService(userService, cachedSessionService)
 
-	authHTTP := http.NewAuthService(authService, cachedSessionService)
+	authHTTP := httptransport.NewAuthService(authService, cachedSessionService)
 
-	transport := http.NewServer([]http.Transport{
+	transport := httptransport.NewServer([]httptransport.Transport{
 		authHTTP,
 		userHTTP,
 	})

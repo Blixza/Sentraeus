@@ -25,16 +25,16 @@ import (
 type ServiceChecker struct {
 	ServiceRepo *postgres.ServiceRepo
 	HistoryRepo *postgres.StatusHistoryRepo
-	Producer *broker.KafkaProducer
-	log *zap.Logger
+	Producer    *broker.KafkaProducer
+	log         *zap.Logger
 	Notifier    Notifier
 }
 
 // CheckResult holds data from a single healthcheck
 type CheckResult struct {
-	Status statushistory.Status
+	Status       statushistory.Status
 	ResponseTime int
-	HTTPStatus int
+	HTTPStatus   int
 	ErrorMessage string
 }
 
@@ -55,8 +55,8 @@ func New(
 	return &ServiceChecker{
 		ServiceRepo: serviceRepo,
 		HistoryRepo: historyRepo,
-		Producer: producer,
-		log: log,
+		Producer:    producer,
+		log:         log,
 		Notifier:    notifier,
 	}
 }
@@ -100,7 +100,7 @@ func (c *ServiceChecker) CheckService(ctx context.Context, s *service.Service) (
 	if err != nil {
 		log.Error("request creation error", zap.Error(err))
 
-		return nil, fmt.Errorf("failed to create request: w", err)
+		return nil, fmt.Errorf("failed to create request: %w", err)
 	}
 
 	resp, err := client.Do(req)
@@ -110,9 +110,9 @@ func (c *ServiceChecker) CheckService(ctx context.Context, s *service.Service) (
 		log.Error("request execution error (network/timeout)", zap.Error(err))
 
 		return &CheckResult{
-			Status: statushistory.StatusDown,
+			Status:       statushistory.StatusDown,
 			ResponseTime: respTime,
-			HTTPStatus: 0,
+			HTTPStatus:   0,
 			ErrorMessage: err.Error(),
 		}, nil // Nil because failure is captured in CheckResult
 	}
@@ -132,9 +132,9 @@ func (c *ServiceChecker) CheckService(ctx context.Context, s *service.Service) (
 	}
 
 	return &CheckResult{
-		Status: status,
+		Status:       status,
 		ResponseTime: respTime,
-		HTTPStatus: httpStatus,
+		HTTPStatus:   httpStatus,
 	}, nil
 }
 
@@ -145,7 +145,6 @@ func (c *ServiceChecker) ProcessCheckService(ctx context.Context, s *service.Ser
 	if err != nil {
 		return fmt.Errorf("initial check setup failed: %w", err)
 	}
-
 
 	history := &statushistory.ServiceStatusHistory{
 		ID:           uuid.New(),
@@ -210,8 +209,8 @@ func (c *ServiceChecker) publishStatusEvent(
 	event := events.StatusEvent{
 		ServiceName: s.Name,
 		ServiceURL:  s.URL,
-		OldStatus:   string(oldStatus), 
-		NewStatus:   string(newStatus), 
+		OldStatus:   string(oldStatus),
+		NewStatus:   string(newStatus),
 		Timestamp:   history.CheckedAt,
 		Message:     messageDetail,
 	}
@@ -231,8 +230,8 @@ func (c *ServiceChecker) publishStatusEvent(
 		return fmt.Errorf("failed to send kafka event: %w", err)
 	}
 
-	log.Info("status change event published to kafka", 
-		zap.String("from", string(oldStatus)), 
+	log.Info("status change event published to kafka",
+		zap.String("from", string(oldStatus)),
 		zap.String("to", string(newStatus)))
 
 	return nil

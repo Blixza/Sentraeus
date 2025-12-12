@@ -112,7 +112,7 @@ func TestServiceChecker_CheckAll(t *testing.T) {
 	serviceRepo := postgres.NewServiceRepo(db)
 	historyRepo := postgres.NewStatusHistoryPool(db)
 
-	checker := usecase.New(serviceRepo, historyRepo, nil) // TODO
+	checker := usecase.New(serviceRepo, historyRepo, nil, nil, nil) // TODO
 
 	services, err := serviceRepo.ListActive(ctx)
 	if err != nil {

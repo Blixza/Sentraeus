@@ -1,0 +1,19 @@
+syntax = "proto3";
+
+package project_monitoring;
+
+option go_package = "gitlab.crja72.ru/11-go/sentraeus/shared;contract";
+
+message ExistsUserInProjectRequest {
+    string user_id = 1;
+    string project_id = 2;
+}
+
+message ExistsUserInProjectResponse {
+    bool exists = 1;
+    string role = 2;
+}
+
+service ProjectMonitoringService {
+    rpc ExistsUserInProject(ExistsUserInProjectRequest) returns (ExistsUserInProjectResponse);
+}

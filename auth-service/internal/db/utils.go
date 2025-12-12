@@ -10,20 +10,22 @@ import (
 
 // GetDSN constructs a Data Source Name (DSN) string for connecting to the PostgreSQL database.
 func GetDSN(databaseConfig config.DatabaseConfig) string {
-	return fmt.Sprintf("postgres://%s:%s@%s/%s?sslmode=disable",
+	return fmt.Sprintf("postgres://%s:%s@%s/%s?sslmode=disable&search_path=%s",
 		databaseConfig.User,
 		databaseConfig.Password,
 		net.JoinHostPort(databaseConfig.Host, databaseConfig.Port),
 		databaseConfig.DBName,
+		databaseConfig.PostgresSchema,
 	)
 }
 
 // GetMigrationDSN constructs a DSN string suitable for database migration tools.
 func GetMigrationDSN(databaseConfig config.DatabaseConfig) string {
-	return fmt.Sprintf("pgx5://%s:%s@%s/%s?sslmode=disable",
+	return fmt.Sprintf("pgx5://%s:%s@%s/%s?sslmode=disable&search_path=%s",
 		databaseConfig.User,
 		databaseConfig.Password,
 		net.JoinHostPort(databaseConfig.Host, databaseConfig.Port),
 		databaseConfig.DBName,
+		databaseConfig.PostgresSchema,
 	)
 }

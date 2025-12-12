@@ -1,6 +1,7 @@
 package server
 
 import (
+	"crypto/rsa"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -10,9 +11,12 @@ import (
 	"monitoring_service/internal/dto"
 	"monitoring_service/internal/logger"
 	servicemanager "monitoring_service/internal/service"
+	servicechecker "monitoring_service/internal/middleware"
 	servicechecker "monitoring_service/internal/service_checker"
 
+	"gitlab.crja72.ru/11-go/sentraeus/shared/httperror"
 	"gitlab.crja72.ru/11-go/sentraeus/shared/response"
+	"gitlab.crja72.ru/11-go/sentraeus/shared/validate"
 
 	"github.com/go-playground/validator/v10"
 	"go.uber.org/zap"
@@ -21,20 +25,44 @@ import (
 type MonitoringService struct {
 	monitoringService servicechecker.ServiceChecker
 	serviceManager    servicemanager.ServiceManager
+	validator         *validate.Validator
+	jwtPublicKey      *rsa.PublicKey
 }
 
-func NewMonitoringService(monitoringService servicechecker.ServiceChecker, serviceManager servicemanager.ServiceManager) *MonitoringService {
+func NewMonitoringService(monitoringService servicechecker.ServiceChecker, jwtPublicKey *rsa.PublicKey, serviceManager servicemanager.ServiceManager) *MonitoringService {
+	validator := validate.New()
+
 	return &MonitoringService{
+		validator:         validator,
 		monitoringService: monitoringService,
 		serviceManager:    serviceManager,
+		jwtPublicKey:      jwtPublicKey,
 	}
 }
 
 func (s *MonitoringService) RegisterRoutes(router *http.ServeMux) {
-	router.HandleFunc("POST /create", s.handleError(s.Create))
-	router.HandleFunc("PUT /update", s.handleError(s.Update))
-	router.HandleFunc("POST /delete", s.handleError(s.Delete))
-	router.HandleFunc("POST  /check-all", s.handleError(s.CheckAll))
+	authMiddleware := middleware.JWTAuth(s.jwtPublicKey)
+
+	router.HandleFunc("POST /create",
+		httperror.HandleError(
+			authMiddleware(s.Create),
+		),
+	)
+	router.HandleFunc("PUT /update",
+		httperror.HandleError(
+			authMiddleware(s.Update),
+		),
+	)
+	router.HandleFunc("POST /delete",
+		httperror.HandleError(
+			authMiddleware(s.Delete),
+		),
+	)
+	router.HandleFunc("POST /check-all",
+		httperror.HandleError(
+			authMiddleware(s.CheckAll),
+		),
+	)
 }
 
 func (s *MonitoringService) Create(w http.ResponseWriter, r *http.Request) error {

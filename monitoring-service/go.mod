@@ -11,7 +11,6 @@ require (
 	github.com/jackc/pgx/v5 v5.7.6
 	github.com/segmentio/kafka-go v0.4.49
 	github.com/stretchr/testify v1.11.1
-	gitlab.crja72.ru/11-go/sentraeus/shared v0.0.0-20251204101400-c39f74ff1d67
 	go.uber.org/zap v1.27.1
 )
 
