@@ -15,8 +15,9 @@ import (
 	"monitoring_service/internal/db/postgres"
 	"monitoring_service/internal/kafka/broker"
 	"monitoring_service/internal/logger"
-	"monitoring_service/internal/service_checker"
-	"monitoring_service/internal/transport/http"
+	"monitoring_service/internal/service"
+	servicechecker "monitoring_service/internal/service_checker"
+	server "monitoring_service/internal/transport/http"
 
 	"go.uber.org/zap"
 )
@@ -63,9 +64,10 @@ func Run() {
 	historyRepo := postgres.NewStatusHistoryPool(db)
 	notifier := &TelegramNotifier{}
 
+	serviceManager := service.NewServiceManager(serviceRepo, log)
 	serviceChecker := servicechecker.New(serviceRepo, historyRepo, producer, log, notifier)
 
-	monitoringService := server.NewMonitoringService(*serviceChecker)
+	monitoringService := server.NewMonitoringService(*serviceChecker, serviceManager)
 
 	transport := server.NewServer([]server.Transport{
 		monitoringService,

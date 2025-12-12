@@ -1,6 +1,8 @@
 package statushistory
 
 import (
+	"context"
+
 	"github.com/google/uuid"
 )
 
@@ -8,16 +10,16 @@ import (
 // ServiceStatusHistory entities.
 type Repository interface {
 	// Create persists a new ServiceStatusHistory record.
-	Create(s *ServiceStatusHistory) error
+	Create(ctx context.Context, s *ServiceStatusHistory) error
 
 	// LastByServiceID retrieves the most recent ServiceStatusHistory record 
 	// for a given Service ID.
-	LastByServiceID(serviceID uuid.UUID) (*ServiceStatusHistory, error)
+	LastByServiceID(ctx context.Context, serviceID uuid.UUID) (*ServiceStatusHistory, error)
 
 	// ListByServiceID retrieves all ServiceStatusHistory records 
 	// associated with a given Service ID.
-	ListByServiceID(serviceID uuid.UUID) ([]*ServiceStatusHistory, error)
+	ListByServiceID(ctx context.Context, serviceID uuid.UUID) ([]*ServiceStatusHistory, error)
 
 	// GetLastStatus retrieves last status of service.
-	GetLastStatus(serviceID uuid.UUID) (Status, error)
+	GetLastStatus(ctx context.Context, serviceID uuid.UUID) (Status, error)
 }

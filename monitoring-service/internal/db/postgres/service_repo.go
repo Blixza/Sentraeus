@@ -6,6 +6,7 @@ import (
 
 	"monitoring_service/internal/domain/service"
 
+	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -49,6 +50,34 @@ func (r *ServiceRepo) Create(ctx context.Context, s *service.Service) error {
 	return nil
 }
 
+func (r *ServiceRepo) GetByID(ctx context.Context, id uuid.UUID) (*service.Service, error) {
+	query := `
+		SELECT id, project_id, name, url, method, expected_status, interval, retry_count, timeout, active
+		FROM services
+		WHERE id = $1
+	`
+
+	svc := service.Service{}
+
+	err := r.db.QueryRow(ctx, query, id).Scan(
+        &svc.ID,
+        &svc.ProjectID,
+        &svc.Name,
+        &svc.URL,
+        &svc.Method,
+        &svc.ExpectedStatus,
+        &svc.Interval,
+        &svc.RetryCount,
+        &svc.Timeout,
+        &svc.Active,
+    )
+	if err != nil {
+		return nil, fmt.Errorf("failed to query ServiceRepo.GetByID: %w", err)
+	}
+	
+	return &svc, nil
+}
+
 // Update updates an existing service in the database.
 func (r *ServiceRepo) Update(ctx context.Context, s *service.Service) error {
 	query := `
@@ -71,6 +100,7 @@ func (r *ServiceRepo) Update(ctx context.Context, s *service.Service) error {
 		s.Timeout,
 		s.ID,
 	)
+
 	if err != nil {
 		return fmt.Errorf("failed to exec ServiceRepo.Update: %w", err)
 	}
@@ -79,13 +109,13 @@ func (r *ServiceRepo) Update(ctx context.Context, s *service.Service) error {
 }
 
 // Delete deletes a service from the database.
-func (r *ServiceRepo) Delete(ctx context.Context, s *service.Service) error {
+func (r *ServiceRepo) Delete(ctx context.Context, id uuid.UUID) error {
 	query := `
 		DELETE FROM services
 		WHERE id = $1
 	`
 
-	_, err := r.db.Exec(ctx, query, s.ID)
+	_, err := r.db.Exec(ctx, query, id)
 	if err != nil {
 		return fmt.Errorf("failed to exec ServiceRepo.Delete: %w", err)
 	}
@@ -137,4 +167,21 @@ func (r *ServiceRepo) ListActive(ctx context.Context) ([]*service.Service, error
 	}
 
 	return services, nil
+}
+
+func (r *ServiceRepo) ExistsByProjectAndName(ctx context.Context, id uuid.UUID, name string) (bool, error) {
+	query := `
+		SELECT EXISTS(
+			SELECT 1 FROM services
+			WHERE project_id = $1 AND name = $2
+		)
+	`
+
+	exists := false
+	err := r.db.QueryRow(ctx, query, id, name).Scan(&exists)
+	if err != nil {
+		return false, fmt.Errorf("failed to query ServiceRepo.ExistsByProjectAndName: %w", err)
+	}
+
+	return exists, nil
 }
