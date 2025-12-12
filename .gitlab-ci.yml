@@ -44,6 +44,7 @@ lint-projectservice:
   script:
     - $MIGRATE
     - go test $DIR/...
+    - psql "postgres://$POSTGRES_USER:$POSTGRES_PASSWORD@$POSTGRES_HOST:$POSTGRES_PORT/$POSTGRES_DB?sslmode=disable" -f ./init.sql
 
 test-authservice:
   extends: .test-job
