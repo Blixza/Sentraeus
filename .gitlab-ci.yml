@@ -44,7 +44,6 @@ lint-projectservice:
   script:
     - $MIGRATE
     - go test $DIR/...
-    - psql "postgres://$POSTGRES_USER:$POSTGRES_PASSWORD@$POSTGRES_HOST:$POSTGRES_PORT/$POSTGRES_DB?sslmode=disable" -f ./init.sql
 
 test-authservice:
   extends: .test-job
@@ -65,6 +64,8 @@ test-authservice:
     HTTP_PORT: "8080"
     DIR: ./auth-service
     MIGRATE: go run ./auth-service/cmd/migrate/main.go -command=up -source=file://auth-service/migrations
+  script:
+    - psql "postgres://$POSTGRES_USER:$POSTGRES_PASSWORD@$POSTGRES_HOST:$POSTGRES_PORT/$POSTGRES_DB?sslmode=disable&search_path=$POSTGRES_SCHEMA" -f ./init.sql
 
 test-shared:
   extends: .test-job
@@ -88,3 +89,5 @@ test-projectservice:
     HTTP_PORT: "8080"
     DIR: ./project-service
     MIGRATE: go run ./project-service/cmd/migrate/main.go -command=up -source=file://project-service/migrations
+  script:
+    - psql "postgres://$POSTGRES_USER:$POSTGRES_PASSWORD@$POSTGRES_HOST:$POSTGRES_PORT/$POSTGRES_DB?sslmode=disable&search_path=$POSTGRES_SCHEMA" -f ./init.sql
