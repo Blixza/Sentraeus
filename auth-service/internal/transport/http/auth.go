@@ -1,5 +1,5 @@
-// Package http provides the HTTP transport layer for the authentication service.
-package http
+// Package httptransport provides the HTTP transport layer for the authentication service.
+package httptransport
 
 import (
 	"errors"

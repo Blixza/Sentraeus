@@ -16,11 +16,12 @@ type MonitoringServiceConfig struct {
 }
 
 type DatabaseConfig struct {
-	Host     string `env:"POSTGRES_HOST"     env-required:"true"`
-	Port     string `env:"POSTGRES_PORT"     env-required:"true"`
-	User     string `env:"POSTGRES_USER"     env-required:"true"`
-	Password string `env:"POSTGRES_PASSWORD" env-required:"true"`
-	DBName   string `env:"POSTGRES_DB"       env-required:"true"`
+	Host           string `env:"POSTGRES_HOST"     env-required:"true"`
+	Port           string `env:"POSTGRES_PORT"     env-required:"true"`
+	User           string `env:"POSTGRES_USER"     env-required:"true"`
+	Password       string `env:"POSTGRES_PASSWORD" env-required:"true"`
+	DBName         string `env:"POSTGRES_DB"       env-required:"true"`
+	PostgresSchema string `env:"POSTGRES_SCHEMA" env-required:"true"`
 }
 
 type HTTPConfig struct {

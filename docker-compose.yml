@@ -1,16 +1,18 @@
 services:
-  postgres-authservice:
+  postgres:
     image: postgres:alpine
     env_file:
       - ./auth-service/config/.env
+      - ./project-service/config/.env
     ports:
       - "5432:5432"
     volumes:
-      - postgres_authservice_data:/var/lib/postgresql/data
+      - ./init.sql:/docker-entrypoint-initdb.d/init.sql
+      - postgres_data:/var/lib/postgresql/data
     restart: unless-stopped
     healthcheck:
       test: [ "CMD", "pg_isready", "-U", "postgres" ]
-  redis-authservice:
+  redis:
     image: redis:alpine
     env_file:
       - ./auth-service/config/.env
@@ -31,9 +33,9 @@ services:
     ports:
       - "8080:8080"
     depends_on:
-      postgres-authservice:
+      postgres:
         condition: service_healthy
-      redis-authservice:
+      redis:
         condition: service_healthy
       migrate-authservice:
         condition: service_completed_successfully
@@ -46,22 +48,10 @@ services:
     env_file:
       - auth-service/config/.env
     depends_on:
-      postgres-authservice:
+      postgres:
         condition: service_healthy
     command: [ "-command", "up", "-source", "file:///app/migrations" ]
-  postgres-projectservice:
-    image: postgres:alpine
-    env_file:
-      - ./project-service/config/.env
-    ports:
-      - "5433:5432"
-    volumes:
-      - postgres_projectservice_data:/var/lib/postgresql/data
-    restart: unless-stopped
-    healthcheck:
-      test: [ "CMD", "pg_isready", "-U", "postgres" ]
 
 volumes:
-  postgres_authservice_data:
   redis_authservice_data:
-  postgres_projectservice_data:
+  postgres_data:

@@ -29,7 +29,7 @@ type DatabaseConfig struct {
 	User           string `env:"POSTGRES_USER"     env-required:"true"`
 	Password       string `env:"POSTGRES_PASSWORD" env-required:"true"`
 	DBName         string `env:"POSTGRES_DB"       env-required:"true"`
-	PostgresSchema string `env:"POSTGRES_SCHEMA" env-required:"true"`
+	PostgresSchema string `env:"POSTGRES_SCHEMA"   env-required:"true"`
 }
 
 // HTTPConfig holds the HTTP server configuration.
