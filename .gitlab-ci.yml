@@ -19,7 +19,7 @@ lint-all:
     - golangci-lint run ./shared/...
 
 test-all:
-  stage: migrate_and_test
+  stage: test
   image: golang:alpine
   services:
     - postgres:alpine
