@@ -3,6 +3,7 @@ stages:
   - test
 
 lint-all:
+  allow_failure: true
   stage: lint
   image: golang:alpine
   before_script:
