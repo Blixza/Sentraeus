@@ -43,7 +43,8 @@ lint-projectservice:
     - go env -w GOEXPERIMENT=jsonv2
   script:
     - psql "postgres://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-password}@${POSTGRES_HOST:-postgres}:${POSTGRES_PORT:-5432}/${POSTGRES_DB:-postgres}?sslmode=disable" -f ./init.sql
-    - $MIGRATE
+    - go run ./auth-service/cmd/migrate/main.go -command=up -source=file://auth-service/migrations
+    - go run ./project-service/cmd/migrate/main.go -command=up -source=file://project-service/migrations
     - go test $DIR/...
 
 test-authservice:
@@ -64,7 +65,6 @@ test-authservice:
     REDIS_PORT: "6379"
     HTTP_PORT: "8080"
     DIR: ./auth-service
-    MIGRATE: go run ./auth-service/cmd/migrate/main.go -command=up -source=file://auth-service/migrations
 
 test-shared:
   extends: .test-job
@@ -87,4 +87,3 @@ test-projectservice:
     POSTGRES_SCHEMA: project
     HTTP_PORT: "8080"
     DIR: ./project-service
-    MIGRATE: go run ./project-service/cmd/migrate/main.go -command=up -source=file://project-service/migrations
