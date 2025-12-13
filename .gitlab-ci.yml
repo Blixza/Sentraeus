@@ -73,7 +73,6 @@ migrate-db:
   image: golang:alpine
   needs:
     - migrate-db
-      artifacts: true
   dependencies:
     - migrate-db
   before_script:
