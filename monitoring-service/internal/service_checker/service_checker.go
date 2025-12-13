@@ -20,6 +20,13 @@ import (
 	"go.uber.org/zap"
 )
 
+// IServiceChecker is an interface for the ServiceChecker use case.
+type IServiceChecker interface {
+	CheckAll(ctx context.Context)
+	CheckService(ctx context.Context, s *service.Service) (*CheckResult, error)
+	ProcessCheckService(ctx context.Context, s *service.Service) error
+}
+
 // ServiceChecker is the main use case structure responsible for running
 // health checks, accessing service and history repositories, and managing notifications.
 type ServiceChecker struct {

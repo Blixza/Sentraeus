@@ -16,8 +16,8 @@ import (
 	"monitoring_service/internal/kafka/broker"
 	"monitoring_service/internal/logger"
 	"monitoring_service/internal/service"
-	servicechecker servicechecker "monitoring_service/internal/service_checker"
-	server server "monitoring_service/internal/transport/http"
+	servicechecker "monitoring_service/internal/service_checker"
+	server "monitoring_service/internal/transport/http"
 
 	"github.com/golang-jwt/jwt/v5"
 	"go.uber.org/zap"
@@ -74,7 +74,7 @@ func Run() {
 	serviceManager := service.NewServiceManager(serviceRepo, log)
 	serviceChecker := servicechecker.New(serviceRepo, historyRepo, producer, log, notifier)
 
-	monitoringService := server.NewMonitoringService(*serviceChecker, serviceManager, jwtPubKey)
+	monitoringService := server.NewMonitoringService(serviceChecker, jwtPubKey, serviceManager)
 
 	transport := server.NewServer([]server.Transport{
 		monitoringService,
