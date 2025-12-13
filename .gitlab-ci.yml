@@ -50,13 +50,14 @@ migrate-db:
     - apk add --no-cache bash git curl postgresql-client
     - go work sync
     - go env -w GOEXPERIMENT=jsonv2
-    - psql "postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@${POSTGRES_HOST}:${POSTGRES_PORT}/${POSTGRES_DB}?sslmode=disable" \
-      -f ./init.sql
+    - psql "postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@${POSTGRES_HOST}:${POSTGRES_PORT}/${POSTGRES_DB}?sslmode=disable" -f ./init.sql
   script:
     - echo "Running auth migrations"
+    - export POSTGRES_SCHEMA=auth
     - go run ./auth-service/cmd/migrate/main.go -command=up -source=file://auth-service/migrations
 
     - echo "Running project migrations"
+    - export POSTGRES_SCHEMA=project
     - go run ./project-service/cmd/migrate/main.go -command=up -source=file://project-service/migrations
 
     - echo "All migrations applied"
