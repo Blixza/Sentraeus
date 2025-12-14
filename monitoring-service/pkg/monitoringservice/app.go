@@ -16,8 +16,8 @@ import (
 	"monitoring_service/internal/kafka/broker"
 	"monitoring_service/internal/logger"
 	"monitoring_service/internal/service"
-	servicechecker servicechecker "monitoring_service/internal/service_checker"
-	server server "monitoring_service/internal/transport/http"
+	servicechecker "monitoring_service/internal/service_checker"
+	server "monitoring_service/internal/transport/http"
 
 	"github.com/golang-jwt/jwt/v5"
 	"go.uber.org/zap"

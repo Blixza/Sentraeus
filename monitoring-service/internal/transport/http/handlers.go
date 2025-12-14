@@ -10,8 +10,8 @@ import (
 
 	"monitoring_service/internal/dto"
 	"monitoring_service/internal/logger"
+	"monitoring_service/internal/middleware"
 	servicemanager "monitoring_service/internal/service"
-	servicechecker "monitoring_service/internal/middleware"
 	servicechecker "monitoring_service/internal/service_checker"
 
 	"gitlab.crja72.ru/11-go/sentraeus/shared/httperror"
@@ -29,7 +29,7 @@ type MonitoringService struct {
 	jwtPublicKey      *rsa.PublicKey
 }
 
-func NewMonitoringService(monitoringService servicechecker.ServiceChecker, jwtPublicKey *rsa.PublicKey, serviceManager servicemanager.ServiceManager) *MonitoringService {
+func NewMonitoringService(monitoringService servicechecker.ServiceChecker, serviceManager servicemanager.ServiceManager, jwtPublicKey *rsa.PublicKey) *MonitoringService {
 	validator := validate.New()
 
 	return &MonitoringService{
