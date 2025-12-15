@@ -17,9 +17,11 @@ import (
 	"monitoring_service/internal/logger"
 	"monitoring_service/internal/service"
 	servicechecker "monitoring_service/internal/service_checker"
+	grpctransport "monitoring_service/internal/transport/grpc"
 	server "monitoring_service/internal/transport/http"
 
 	"github.com/golang-jwt/jwt/v5"
+	"gitlab.crja72.ru/11-go/sentraeus/shared/grpcclient"
 	"go.uber.org/zap"
 )
 
@@ -39,7 +41,7 @@ func (t *TelegramNotifier) Notify(serviceName string, status string) error {
 // Run starts the service checker.
 func Run() {
 	var cfg config.MonitoringServiceConfig
-	err := config.LoadConfig("./config/.example.env", &cfg)
+	err := config.LoadConfig("./config/.env", &cfg)
 	if err != nil {
 		panic(err)
 	}
@@ -74,11 +76,24 @@ func Run() {
 	serviceManager := service.NewServiceManager(serviceRepo, log)
 	serviceChecker := servicechecker.New(serviceRepo, historyRepo, producer, log, notifier)
 
-	monitoringService := server.NewMonitoringService(serviceChecker, jwtPubKey, serviceManager)
+	projectService, err := grpcclient.NewProjectMonitoringServiceClient(cfg.ProjectService.Addr)
+	if err != nil {
+		log.Error("failed to connect to project service", zap.Error(err))
+	}
+	defer projectService.Shutdown(ctx)
+
+	monitoringService := server.NewMonitoringService(serviceChecker, jwtPubKey, serviceManager, projectService)
 
 	transport := server.NewServer([]server.Transport{
 		monitoringService,
 	})
+
+	grpcTransport := grpctransport.NewServer(serviceRepo)
+
+	err = grpcTransport.Run(ctx, cfg.GRPC.Port)
+	if err != nil {
+		log.Error("failed to start grpc server", zap.Error(err))
+	}
 
 	go func() {
 		log.Info("starting HTTP server", zap.String("port", cfg.HTTP.Port))
@@ -120,6 +135,10 @@ func Run() {
 
 	if err := transport.Shutdown(ctxShutdown); err != nil {
 		log.Error("HTTP server shutdown failed", zap.Error(err))
+	}
+
+	if err := grpcTransport.Shutdown(ctxShutdown); err != nil {
+		log.Error("gRPC server shutdown failed", zap.Error(err))
 	}
 
 	log.Info("shutdown completed")

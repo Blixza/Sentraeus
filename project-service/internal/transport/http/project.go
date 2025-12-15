@@ -45,6 +45,9 @@ func (p *ProjectService) RegisterRoutes(router *http.ServeMux) {
 	router.HandleFunc("GET /projects", httperror.HandleError(
 		jwtMiddleware(p.GetProjects),
 	))
+	router.HandleFunc("GET /projects/{id}", httperror.HandleError(
+		jwtMiddleware(p.GetServicesInProject),
+	))
 }
 
 // CreateProjectRequest represents the request body for creating a project.
@@ -150,6 +153,35 @@ func (p *ProjectService) Delete(w http.ResponseWriter, r *http.Request) error {
 	}
 
 	err = httputil.WriteJSON(w, response.Ok("Ok", nil))
+	if err != nil {
+		log.Error("failed to write json", zap.Error(err))
+
+		return httperror.ErrInternal
+	}
+
+	return nil
+}
+
+func (p *ProjectService) GetServicesInProject(w http.ResponseWriter, r *http.Request) error {
+	ctx := r.Context()
+	userID := middleware.GetUserID(r)
+	log := logger.FromCtx(ctx)
+
+	projectID, err := uuid.Parse(r.PathValue("id"))
+	if err != nil {
+		log.Error("failed to parse project id", zap.Error(err))
+
+		return httperror.ErrBadRequest
+	}
+
+	services, err := p.projectService.GetServicesInProject(ctx, projectID, userID)
+	if err != nil {
+		log.Error("failed to get services in project", zap.Error(err))
+
+		return httperror.ErrInternal
+	}
+
+	err = httputil.WriteJSON(w, response.Ok("Ok", services))
 	if err != nil {
 		log.Error("failed to write json", zap.Error(err))
 

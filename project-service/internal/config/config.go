@@ -15,6 +15,7 @@ type ProjectServiceConfig struct {
 	PublicJWTKey string `env:"PUBLIC_JWT_KEY" env-required:"true"`
 	HTTP         HTTPConfig
 	GRPC         GRPCConfig
+	Monitoring   MonitoringServiceGRPC
 }
 
 // GRPCConfig holds the gRPC server configuration.
@@ -36,6 +37,10 @@ type DatabaseConfig struct {
 // Port specifies the port on which the HTTP server will listen.
 type HTTPConfig struct {
 	Port string `env:"HTTP_PORT" env-required:"true"`
+}
+
+type MonitoringServiceGRPC struct {
+	Addr string `env:"MONITORING_SERVICE_GRPC_ADDR" env-required:"true"`
 }
 
 // LoadConfig loads the configuration from the specified file path or environment variables.

@@ -60,21 +60,21 @@ func (r *ServiceRepo) GetByID(ctx context.Context, id uuid.UUID) (*service.Servi
 	svc := service.Service{}
 
 	err := r.db.QueryRow(ctx, query, id).Scan(
-        &svc.ID,
-        &svc.ProjectID,
-        &svc.Name,
-        &svc.URL,
-        &svc.Method,
-        &svc.ExpectedStatus,
-        &svc.Interval,
-        &svc.RetryCount,
-        &svc.Timeout,
-        &svc.Active,
-    )
+		&svc.ID,
+		&svc.ProjectID,
+		&svc.Name,
+		&svc.URL,
+		&svc.Method,
+		&svc.ExpectedStatus,
+		&svc.Interval,
+		&svc.RetryCount,
+		&svc.Timeout,
+		&svc.Active,
+	)
 	if err != nil {
 		return nil, fmt.Errorf("failed to query ServiceRepo.GetByID: %w", err)
 	}
-	
+
 	return &svc, nil
 }
 
@@ -184,4 +184,44 @@ func (r *ServiceRepo) ExistsByProjectAndName(ctx context.Context, id uuid.UUID, 
 	}
 
 	return exists, nil
+}
+
+func (r *ServiceRepo) GetAllServicesInProject(ctx context.Context, projectID uuid.UUID) ([]*service.Service, error) {
+	query := `
+		SELECT id, project_id, name, url, method, expected_status, interval, retry_count, timeout, active
+		FROM services
+		WHERE project_id = $1
+	`
+
+	rows, err := r.db.Query(ctx, query, projectID)
+	if err != nil {
+		return nil, fmt.Errorf("failed to query ServiceRepo.GetAllServicesInProject: %w", err)
+	}
+	defer rows.Close()
+
+	var services []*service.Service
+
+	for rows.Next() {
+		s := &service.Service{} //nolint:exhaustruct
+
+		err = rows.Scan(
+			&s.ID,
+			&s.ProjectID,
+			&s.Name,
+			&s.URL,
+			&s.Method,
+			&s.ExpectedStatus,
+			&s.Interval,
+			&s.RetryCount,
+			&s.Timeout,
+			&s.Active,
+		)
+		if err != nil {
+			return nil, fmt.Errorf("failed to scan ServiceRepo.GetAllServicesInProject: %w", err)
+		}
+
+		services = append(services, s)
+	}
+
+	return services, nil
 }

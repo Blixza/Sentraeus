@@ -1,9 +1,12 @@
 services:
   postgres:
     image: postgres:alpine
-    env_file:
-      - ./auth-service/config/.env
-      - ./project-service/config/.env
+    environment:
+      POSTGRES_HOST: localhost
+      POSTGRES_PORT: 5432
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: postgres
     ports:
       - "5432:5432"
     volumes:
@@ -14,12 +17,12 @@ services:
       test: [ "CMD", "pg_isready", "-U", "postgres" ]
   redis:
     image: redis:alpine
-    env_file:
-      - ./auth-service/config/.env
+    environment:
+      REDIS_PORT: 6379
     ports:
       - "6379:6379"
     volumes:
-      - redis_authservice_data:/data
+      - redis_data:/data
     restart: unless-stopped
     healthcheck:
       test: [ "CMD", "redis-cli", "ping" ]
@@ -78,5 +81,5 @@ services:
     command: [ "-command", "up", "-source", "file:///app/project-service/migrations" ]
 
 volumes:
-  redis_authservice_data:
+  redis_data:
   postgres_data:
