@@ -54,31 +54,38 @@ test-all:
     - export POSTGRES_SCHEMA=monitoring
     - go run ./monitoring-service/cmd/migrate/main.go -command=up -source=file://monitoring-service/migrations
   script:
-    - echo "Running auth-service tests..."
-    - export POSTGRES_SCHEMA=auth
-    - go test ./auth-service/... -covermode=count -coverprofile=auth.coverage.out
+    - |
+      set -euo pipefail
 
-    - echo "Running project-service tests..."
-    - export POSTGRES_SCHEMA=project
-    - go test ./project-service/... -covermode=count -coverprofile=project.coverage.out
+      echo "Running auth-service tests..."
+      export POSTGRES_SCHEMA=auth
+      go test ./auth-service/... -covermode=count -coverprofile=auth.coverage.out
 
-    - echo "Running monitoring-service tests..."
-    - export POSTGRES_SCHEMA=monitoring
-    - go test ./monitoring-service/... -covermode=count -coverprofile=monitoring.coverage.out
+      echo "Running project-service tests..."
+      export POSTGRES_SCHEMA=project
+      go test ./project-service/... -covermode=count -coverprofile=project.coverage.out
 
-    - echo "Running shared tests..."
-    - go test ./shared/... -covermode=count -coverprofile=shared.coverage.out
+      echo "Running monitoring-service tests..."
+      export POSTGRES_SCHEMA=monitoring
+      go test ./monitoring-service/... -covermode=count -coverprofile=monitoring.coverage.out
 
-    - echo "mode: count" > coverage.out
-    - tail -n +2 auth.coverage.out >> coverage.out
-    - tail -n +2 project.coverage.out >> coverage.out
-    - tail -n +2 shared.coverage.out >> coverage.out
+      echo "Running shared tests..."
+      go test ./shared/... -covermode=count -coverprofile=shared.coverage.out
 
-    - python3 ./coverage_folder.py coverage.out
+      echo "Merging coverage..."
+      echo "mode: count" > coverage.out
+      tail -n +2 auth.coverage.out >> coverage.out
+      tail -n +2 project.coverage.out >> coverage.out
+      tail -n +2 monitoring.coverage.out >> coverage.out
+      tail -n +2 shared.coverage.out >> coverage.out
 
-    - TOTAL=$(go tool cover -func=coverage.out | tail -n1 | awk '{print $3}' | sed 's/%//')
+      echo "Cleaning coverage.out..."
+      python3 ./coverage_folder.py coverage.out
 
-    - awk -v cov="$TOTAL" 'BEGIN { if (cov < 30) exit 1 }'
+      TOTAL=$(go tool cover -func=coverage.out | tail -n1 | awk '{print $3}' | sed 's/%//')
+      echo "Total coverage: ${TOTAL}%"
+
+      awk -v cov="$TOTAL" 'BEGIN { if (cov < 30) exit 1 }'
   artifacts:
     paths:
       - coverage.out
