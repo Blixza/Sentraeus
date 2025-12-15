@@ -12,8 +12,8 @@ import (
 
 type ServiceManager interface {
 	Create(ctx context.Context, req *dto.CreateServiceRequest) (*service.Service, error)
-	Update(ctx context.Context, req *dto.UpdateServiceRequest) (*service.Service, error)
-	Delete(ctx context.Context, req *dto.DeleteServiceRequest) error
+	Update(ctx context.Context, serviceID uuid.UUID, req *dto.UpdateServiceRequest) (*service.Service, error)
+	Delete(ctx context.Context, serviceID uuid.UUID) error
 	GetByID(ctx context.Context, id uuid.UUID) (*service.Service, error)
 	ListActive(ctx context.Context) ([]*service.Service, error)
 	ExistsByProjectAndName(ctx context.Context, id uuid.UUID, name string) (bool, error)
@@ -21,29 +21,29 @@ type ServiceManager interface {
 
 type serviceManager struct {
 	repo service.Repository
-	log *zap.Logger
+	log  *zap.Logger
 }
 
 func NewServiceManager(repo service.Repository, log *zap.Logger) *serviceManager {
 	return &serviceManager{
 		repo: repo,
-		log: log,
+		log:  log,
 	}
 }
 
 func (s *serviceManager) Create(ctx context.Context, req *dto.CreateServiceRequest) (*service.Service, error) {
 	svc := &service.Service{
-        ID:             uuid.New(),
-        ProjectID:      req.ProjectID,
-        Name:           req.Name,
-        URL:            req.URL,
-        Method:         req.Method,
-        ExpectedStatus: req.ExpectedStatus,
-        Interval:       req.Interval,
-        RetryCount:     req.RetryCount,
-        Timeout:        req.Timeout,
-        Active:         true,
-    }
+		ID:             uuid.New(),
+		ProjectID:      req.ProjectID,
+		Name:           req.Name,
+		URL:            req.URL,
+		Method:         req.Method,
+		ExpectedStatus: req.ExpectedStatus,
+		Interval:       req.Interval,
+		RetryCount:     req.RetryCount,
+		Timeout:        req.Timeout,
+		Active:         true,
+	}
 
 	err := s.repo.Create(ctx, svc)
 	if err != nil {
@@ -55,8 +55,8 @@ func (s *serviceManager) Create(ctx context.Context, req *dto.CreateServiceReque
 	return svc, nil
 }
 
-func (s *serviceManager) Update(ctx context.Context, req *dto.UpdateServiceRequest) (*service.Service, error) {
-	existing, err := s.repo.GetByID(ctx, req.ID)
+func (s *serviceManager) Update(ctx context.Context, serviceID uuid.UUID, req *dto.UpdateServiceRequest) (*service.Service, error) {
+	existing, err := s.repo.GetByID(ctx, serviceID)
 	if err != nil {
 		s.log.Error("service finding error", zap.String("service_name", req.Name), zap.Error(err))
 
@@ -64,10 +64,10 @@ func (s *serviceManager) Update(ctx context.Context, req *dto.UpdateServiceReque
 	}
 
 	existing.Name = req.Name
-    existing.URL = req.URL
-    existing.Interval = req.Interval
-    existing.RetryCount = req.RetryCount
-    existing.Timeout = req.Timeout
+	existing.URL = req.URL
+	existing.Interval = req.Interval
+	existing.RetryCount = req.RetryCount
+	existing.Timeout = req.Timeout
 
 	err = s.repo.Update(ctx, existing)
 	if err != nil {
@@ -79,10 +79,10 @@ func (s *serviceManager) Update(ctx context.Context, req *dto.UpdateServiceReque
 	return existing, nil
 }
 
-func (s *serviceManager) Delete(ctx context.Context, req *dto.DeleteServiceRequest) error {
-	err := s.repo.Delete(ctx, req.ID)
+func (s *serviceManager) Delete(ctx context.Context, serviceID uuid.UUID) error {
+	err := s.repo.Delete(ctx, serviceID)
 	if err != nil {
-		s.log.Error("service deleting error", zap.Any("service_id", req.ID), zap.Error(err))
+		s.log.Error("service deleting error", zap.Any("service_id", serviceID), zap.Error(err))
 	}
 
 	return nil
@@ -103,7 +103,7 @@ func (s *serviceManager) ListActive(ctx context.Context) ([]*service.Service, er
 	svcs, err := s.repo.ListActive(ctx)
 	if err != nil {
 		s.log.Error("listing active services error", zap.Error(err))
-		
+
 		return nil, err
 	}
 

@@ -79,6 +79,21 @@ func (mr *MockRepositoryMockRecorder) ExistsByProjectAndName(ctx, id, name inter
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ExistsByProjectAndName", reflect.TypeOf((*MockRepository)(nil).ExistsByProjectAndName), ctx, id, name)
 }
 
+// GetAllServicesInProject mocks base method.
+func (m *MockRepository) GetAllServicesInProject(ctx context.Context, projectID uuid.UUID) ([]*service.Service, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "GetAllServicesInProject", ctx, projectID)
+	ret0, _ := ret[0].([]*service.Service)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// GetAllServicesInProject indicates an expected call of GetAllServicesInProject.
+func (mr *MockRepositoryMockRecorder) GetAllServicesInProject(ctx, projectID interface{}) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetAllServicesInProject", reflect.TypeOf((*MockRepository)(nil).GetAllServicesInProject), ctx, projectID)
+}
+
 // GetByID mocks base method.
 func (m *MockRepository) GetByID(ctx context.Context, id uuid.UUID) (*service.Service, error) {
 	m.ctrl.T.Helper()

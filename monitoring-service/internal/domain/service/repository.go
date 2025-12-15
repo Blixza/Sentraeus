@@ -25,4 +25,7 @@ type Repository interface {
 
 	// ExistsByProjectAndName checks does service exist by id or name.
 	ExistsByProjectAndName(ctx context.Context, id uuid.UUID, name string) (bool, error)
+
+	// GetAllServicesInProject returns all services in a project
+	GetAllServicesInProject(ctx context.Context, projectID uuid.UUID) ([]*Service, error)
 }

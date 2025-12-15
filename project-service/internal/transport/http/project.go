@@ -36,14 +36,17 @@ func NewProjectService(projectService service.ProjectService, jwtPublicKey *rsa.
 func (p *ProjectService) RegisterRoutes(router *http.ServeMux) {
 	jwtMiddleware := middleware.JWTAuth(p.jwtPublicKey)
 
-	router.HandleFunc("POST /projects", httperror.HandleError(
+	router.HandleFunc("POST /project/", httperror.HandleError(
 		jwtMiddleware(p.Create),
 	))
-	router.HandleFunc("DELETE /projects/{id}", httperror.HandleError(
+	router.HandleFunc("DELETE /project/{id}", httperror.HandleError(
 		jwtMiddleware(p.Delete),
 	))
-	router.HandleFunc("GET /projects", httperror.HandleError(
+	router.HandleFunc("GET /project/", httperror.HandleError(
 		jwtMiddleware(p.GetProjects),
+	))
+	router.HandleFunc("GET /project/{id}", httperror.HandleError(
+		jwtMiddleware(p.GetServicesInProject),
 	))
 }
 
@@ -150,6 +153,35 @@ func (p *ProjectService) Delete(w http.ResponseWriter, r *http.Request) error {
 	}
 
 	err = httputil.WriteJSON(w, response.Ok("Ok", nil))
+	if err != nil {
+		log.Error("failed to write json", zap.Error(err))
+
+		return httperror.ErrInternal
+	}
+
+	return nil
+}
+
+func (p *ProjectService) GetServicesInProject(w http.ResponseWriter, r *http.Request) error {
+	ctx := r.Context()
+	userID := middleware.GetUserID(r)
+	log := logger.FromCtx(ctx)
+
+	projectID, err := uuid.Parse(r.PathValue("id"))
+	if err != nil {
+		log.Error("failed to parse project id", zap.Error(err))
+
+		return httperror.ErrBadRequest
+	}
+
+	services, err := p.projectService.GetServicesInProject(ctx, projectID, userID)
+	if err != nil {
+		log.Error("failed to get services in project", zap.Error(err))
+
+		return httperror.ErrInternal
+	}
+
+	err = httputil.WriteJSON(w, response.Ok("Ok", services))
 	if err != nil {
 		log.Error("failed to write json", zap.Error(err))
 

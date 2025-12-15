@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"monitoring_service/internal/logger"
+	"net"
 	"time"
 
 	"github.com/segmentio/kafka-go"
@@ -11,8 +12,7 @@ import (
 )
 
 const (
-	brokerAddress = "localhost:9092"
-	eventTopic    = "events_topic"
+	eventTopic = "events_topic"
 )
 
 type Producer interface {
@@ -22,17 +22,17 @@ type Producer interface {
 
 type KafkaProducer struct {
 	writer *kafka.Writer
-	log *zap.Logger
+	log    *zap.Logger
 }
 
-func NewProducer(ctx context.Context) Producer {
+func NewProducer(ctx context.Context, host string, port string) *KafkaProducer {
 	log := logger.FromContext(ctx)
 
 	writer := kafka.NewWriter(kafka.WriterConfig{
-		Brokers: []string{brokerAddress},
-		Topic: eventTopic,
+		Brokers:      []string{net.JoinHostPort(host, port)},
+		Topic:        eventTopic,
 		BatchTimeout: 10 * time.Millisecond,
-		BatchSize: 10,
+		BatchSize:    10,
 		RequiredAcks: int(kafka.RequireAll),
 	})
 
@@ -40,21 +40,21 @@ func NewProducer(ctx context.Context) Producer {
 
 	return &KafkaProducer{
 		writer: writer,
-		log: log,
+		log:    log,
 	}
 }
 
 func (p *KafkaProducer) Close() error {
 	p.log.Info("kafka producer closing...")
-	
+
 	return p.writer.Close()
 }
 
 func (p *KafkaProducer) Produce(ctx context.Context, key, payload []byte) error {
 	msg := kafka.Message{
-		Key: key,
+		Key:   key,
 		Value: payload,
-		Time: time.Now(),
+		Time:  time.Now(),
 	}
 
 	err := p.writer.WriteMessages(ctx, msg)

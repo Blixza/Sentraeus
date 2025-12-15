@@ -46,10 +46,10 @@ func NewProjectMonitoringServiceClient(addr string) (*ProjectMonitoringServiceCl
 	}, nil
 }
 
-func (c *ProjectMonitoringServiceClient) ExistsUserInProjectRequest(ctx context.Context, req ExistsUserInProjectRequest) (ExistsUserInProjectResponse, error) {
+func (c *ProjectMonitoringServiceClient) ExistsUserInProject(ctx context.Context, req ExistsUserInProjectRequest) (ExistsUserInProjectResponse, error) {
 	res, err := c.client.ExistsUserInProject(ctx, &contract.ExistsUserInProjectRequest{
 		UserId:    req.UserID.String(),
-		ProjectId: req.UserID.String(),
+		ProjectId: req.ProjectID.String(),
 	})
 	if err != nil {
 		return ExistsUserInProjectResponse{}, fmt.Errorf("failed to exists user in project: %w", err)

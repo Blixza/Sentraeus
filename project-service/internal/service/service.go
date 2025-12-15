@@ -9,6 +9,7 @@ import (
 	"github.com/google/uuid"
 	"gitlab.crja72.ru/11-go/sentraeus/project-service/internal/model"
 	"gitlab.crja72.ru/11-go/sentraeus/project-service/internal/repository"
+	"gitlab.crja72.ru/11-go/sentraeus/shared/grpcclient"
 )
 
 var (
@@ -26,16 +27,25 @@ type ProjectService interface {
 	AddMember(ctx context.Context, projectID uuid.UUID, member model.Member) error
 	RemoveMember(ctx context.Context, projectID uuid.UUID, userID uuid.UUID) error
 	GetMember(ctx context.Context, projectID uuid.UUID, userID uuid.UUID) (model.Member, error)
+
+	GetServicesInProject(ctx context.Context, userID uuid.UUID, projectID uuid.UUID) ([]model.Service, error)
 }
 
 // ProjectServicePostgres implements the ProjectService interface using a Postgres repository.
 type ProjectServicePostgres struct {
 	projectRepository repository.ProjectRepository
+	monitoringService grpcclient.MonitoringGRPC
 }
 
 // NewProjectServicePostgres creates a new ProjectServicePostgres.
-func NewProjectServicePostgres(projectRepository repository.ProjectRepository) *ProjectServicePostgres {
-	return &ProjectServicePostgres{projectRepository: projectRepository}
+func NewProjectServicePostgres(
+	projectRepository repository.ProjectRepository,
+	monitoringService grpcclient.MonitoringGRPC,
+) *ProjectServicePostgres {
+	return &ProjectServicePostgres{
+		projectRepository: projectRepository,
+		monitoringService: monitoringService,
+	}
 }
 
 // Create creates a new project.
@@ -119,4 +129,41 @@ func (s *ProjectServicePostgres) GetMember(
 	}
 
 	return member, nil
+}
+
+func (s *ProjectServicePostgres) GetServicesInProject(ctx context.Context, projectID uuid.UUID, userID uuid.UUID) ([]model.Service, error) {
+	if userID != uuid.Nil {
+		_, err := s.GetMember(ctx, projectID, userID)
+		if err != nil {
+			return nil, fmt.Errorf("failed to get member: %w", err)
+		}
+	}
+
+	services, err := s.monitoringService.ListServicesInProject(ctx, projectID)
+	if err != nil {
+		return nil, fmt.Errorf("failed to list services in project: %w", err)
+	}
+
+	res := make([]model.Service, len(services))
+	for i, s := range services {
+		id, err := uuid.Parse(s.ID)
+		if err != nil {
+			return nil, fmt.Errorf("failed to parse service id: %w", err)
+		}
+
+		res[i] = model.Service{
+			ID:             id,
+			ProjectID:      projectID,
+			Name:           s.Name,
+			URL:            s.URL,
+			Method:         s.Method,
+			ExpectedStatus: s.ExpectedStatus,
+			Interval:       s.Interval,
+			RetryCount:     s.RetryCount,
+			Timeout:        s.Timeout,
+			Active:         s.Active,
+		}
+	}
+
+	return res, nil
 }

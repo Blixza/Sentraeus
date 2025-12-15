@@ -17,6 +17,7 @@ import (
 	"gitlab.crja72.ru/11-go/sentraeus/project-service/internal/service"
 	grpctransport "gitlab.crja72.ru/11-go/sentraeus/project-service/internal/transport/grpc"
 	httptransport "gitlab.crja72.ru/11-go/sentraeus/project-service/internal/transport/http"
+	"gitlab.crja72.ru/11-go/sentraeus/shared/grpcclient"
 	"gitlab.crja72.ru/11-go/sentraeus/shared/logger"
 	"go.uber.org/zap"
 )
@@ -55,8 +56,10 @@ func Run() {
 		panic(err)
 	}
 
+	monitoringService, err := grpcclient.NewMonitoringServiceClient(cfg.Monitoring.Addr)
+
 	projectRepository := repository.NewPostgresProjectRepository(pool)
-	projectService := service.NewProjectServicePostgres(projectRepository)
+	projectService := service.NewProjectServicePostgres(projectRepository, monitoringService)
 
 	projectTransport := httptransport.NewProjectService(projectService, pubkey)
 	grpcTransport := grpctransport.NewServer(projectService)

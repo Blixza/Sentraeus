@@ -1,9 +1,12 @@
 services:
   postgres:
     image: postgres:alpine
-    env_file:
-      - ./auth-service/config/.env
-      - ./project-service/config/.env
+    environment:
+      POSTGRES_HOST: localhost
+      POSTGRES_PORT: 5432
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: postgres
     ports:
       - "5432:5432"
     volumes:
@@ -14,12 +17,12 @@ services:
       test: [ "CMD", "pg_isready", "-U", "postgres" ]
   redis:
     image: redis:alpine
-    env_file:
-      - ./auth-service/config/.env
+    environment:
+      REDIS_PORT: 6379
     ports:
       - "6379:6379"
     volumes:
-      - redis_authservice_data:/data
+      - redis_data:/data
     restart: unless-stopped
     healthcheck:
       test: [ "CMD", "redis-cli", "ping" ]
@@ -61,8 +64,6 @@ services:
       target: authservice
     env_file:
       - auth-service/config/.env
-    ports:
-      - "8080:8080"
     depends_on:
       postgres:
         condition: service_healthy
@@ -89,7 +90,6 @@ services:
     env_file:
       - project-service/config/.env
     ports:
-      - "8081:8081"
       - "50051:50051"
     depends_on:
       postgres:
@@ -109,6 +109,77 @@ services:
       migrate-authservice:
         condition: service_completed_successfully
     command: [ "-command", "up", "-source", "file:///app/project-service/migrations" ]
+  monitoringservice:
+    build:
+      context: .
+      target: monitoringservice
+      dockerfile: Dockerfile
+    env_file:
+      - monitoring-service/config/.env
+    ports:
+      - "10512:10512"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      migrate-monitoringservice:
+        condition: service_completed_successfully
+  migrate-monitoringservice:
+    build:
+      context: .
+      target: migrate-monitoring
+      dockerfile: Dockerfile
+    env_file:
+      - monitoring-service/config/.env
+    depends_on:
+      postgres:
+        condition: service_healthy
+    command: [ "-command", "up", "-source", "file:///app/monitoring-service/migrations" ]
+  zookeeper:
+    image: confluentinc/cp-zookeeper:7.5.0
+    hostname: zookeeper
+    container_name: zookeeper
+    ports:
+      - "2181:2181"
+    environment:
+      ZOOKEEPER_CLIENT_PORT: 2181
+      ZOOKEEPER_TICK_TIME: 2000
+  kafka:
+    image: confluentinc/cp-kafka:7.5.0
+    hostname: kafka
+    container_name: kafka
+    depends_on:
+      - zookeeper
+    ports:
+      - "9092:9092"
+      - "9093:9093"
+    environment:
+      KAFKA_BROKER_ID: 1
+      KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
+
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,PLAINTEXT_HOST:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:29092,PLAINTEXT_HOST://localhost:9092
+
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+  gateway:
+    build:
+      context: .
+      target: gateway
+      dockerfile: Dockerfile
+    ports:
+      - "8080:8080"
+  nginx:
+    image: nginx:alpine
+    ports:
+      - "80:80"
+    volumes:
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf
+    depends_on:
+      - authservice
+      - projectservice
+      - monitoringservice
 
   monitoringservice:
     build:
@@ -146,5 +217,5 @@ services:
       - ./config:/app/config
 
 volumes:
-  redis_authservice_data:
+  redis_data:
   postgres_data:
