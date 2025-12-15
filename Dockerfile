@@ -29,6 +29,9 @@ RUN CGO_ENABLED=0 GOOS=linux GOARCH=amd64 \
 RUN CGO_ENABLED=0 GOOS=linux GOARCH=amd64 \
     go build -ldflags="-s -w" -o /app/bin/migrate-monitoring ./monitoring-service/cmd/migrate
 
+RUN CGO_ENABLED=0 GOOS=linux GOARCH=amd64 \
+    go build -ldflags="-s -w" -o /app/bin/gateway ./gateway/cmd/
+
 
 FROM alpine:latest AS runtime
 WORKDIR /app
@@ -47,7 +50,7 @@ FROM runtime AS migrate-auth
 ENTRYPOINT ["/app/bin/migrate-auth"]
 
 FROM runtime AS projectservice
-EXPOSE 8081
+EXPOSE 8080
 EXPOSE 50051
 ENTRYPOINT ["/app/bin/project-service"]
 
@@ -55,9 +58,13 @@ FROM runtime AS migrate-project
 ENTRYPOINT ["/app/bin/migrate-project"]
 
 FROM runtime AS monitoringservice
-EXPOSE 8082
+EXPOSE 8080
 EXPOSE 10512
 ENTRYPOINT ["/app/bin/monitoring-service"]
 
 FROM runtime AS migrate-monitoring
 ENTRYPOINT ["/app/bin/migrate-monitoring"]
+
+FROM runtime AS gateway
+EXPOSE 8080
+ENTRYPOINT ["/app/bin/gateway"]

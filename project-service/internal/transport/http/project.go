@@ -36,16 +36,16 @@ func NewProjectService(projectService service.ProjectService, jwtPublicKey *rsa.
 func (p *ProjectService) RegisterRoutes(router *http.ServeMux) {
 	jwtMiddleware := middleware.JWTAuth(p.jwtPublicKey)
 
-	router.HandleFunc("POST /projects", httperror.HandleError(
+	router.HandleFunc("POST /project/", httperror.HandleError(
 		jwtMiddleware(p.Create),
 	))
-	router.HandleFunc("DELETE /projects/{id}", httperror.HandleError(
+	router.HandleFunc("DELETE /project/{id}", httperror.HandleError(
 		jwtMiddleware(p.Delete),
 	))
-	router.HandleFunc("GET /projects", httperror.HandleError(
+	router.HandleFunc("GET /project/", httperror.HandleError(
 		jwtMiddleware(p.GetProjects),
 	))
-	router.HandleFunc("GET /projects/{id}", httperror.HandleError(
+	router.HandleFunc("GET /project/{id}", httperror.HandleError(
 		jwtMiddleware(p.GetServicesInProject),
 	))
 }

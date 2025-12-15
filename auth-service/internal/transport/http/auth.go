@@ -37,9 +37,9 @@ func NewAuthService(authService service.AuthService, sessionService service.Sess
 
 // RegisterRoutes registers the routes for the authentication service.
 func (s *AuthService) RegisterRoutes(router *http.ServeMux) {
-	router.HandleFunc("POST /auth/signup", httperror.HandleError(s.SignUp))
-	router.HandleFunc("POST /auth/login", httperror.HandleError(s.SignIn))
-	router.HandleFunc("POST /auth/refresh",
+	router.HandleFunc("POST /auth/signup/", httperror.HandleError(s.SignUp))
+	router.HandleFunc("POST /auth/login/", httperror.HandleError(s.SignIn))
+	router.HandleFunc("POST /auth/refresh/",
 		httperror.HandleError(
 			middleware.AuthCookie(s.sessionService)(s.RefreshJWT),
 		),
@@ -104,7 +104,7 @@ func (s *AuthService) SignUp(w http.ResponseWriter, r *http.Request) error {
 		Path:     "/",
 		HttpOnly: true,
 		Secure:   true,
-		SameSite: http.SameSiteLaxMode,
+		SameSite: http.SameSiteNoneMode,
 	})
 
 	err = httputil.WriteJSON(w, response.Created("User registered successfully", nil))
@@ -171,7 +171,7 @@ func (s *AuthService) SignIn(w http.ResponseWriter, r *http.Request) error {
 		Path:     "/",
 		HttpOnly: true,
 		Secure:   true,
-		SameSite: http.SameSiteLaxMode,
+		SameSite: http.SameSiteNoneMode,
 	})
 
 	err = httputil.WriteJSON(w, response.Ok("Ok", nil))

@@ -48,7 +48,7 @@ func NewMonitoringService(monitoringService servicechecker.IServiceChecker, jwtP
 func (s *MonitoringService) RegisterRoutes(router *http.ServeMux) {
 	authMiddleware := middleware.JWTAuth(s.jwtPublicKey)
 
-	router.HandleFunc("POST /service",
+	router.HandleFunc("POST /service/",
 		httperror.HandleError(
 			authMiddleware(s.Create),
 		),
