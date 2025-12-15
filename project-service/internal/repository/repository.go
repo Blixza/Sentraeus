@@ -22,6 +22,8 @@ var (
 )
 
 // ProjectRepository is a repository for projects.
+//
+//go:generate mockgen -source repository.go -destination=mocks/project.go -package=mockrepo
 type ProjectRepository interface {
 	Create(ctx context.Context, createdBy uuid.UUID, project model.Project) error
 	Delete(ctx context.Context, projectID uuid.UUID) error

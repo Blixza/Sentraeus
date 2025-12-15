@@ -9,6 +9,7 @@ import (
 	"github.com/google/uuid"
 	"gitlab.crja72.ru/11-go/sentraeus/project-service/internal/middleware"
 	"gitlab.crja72.ru/11-go/sentraeus/project-service/internal/model"
+	"gitlab.crja72.ru/11-go/sentraeus/project-service/internal/repository"
 	"gitlab.crja72.ru/11-go/sentraeus/project-service/internal/service"
 	"gitlab.crja72.ru/11-go/sentraeus/shared/httperror"
 	"gitlab.crja72.ru/11-go/sentraeus/shared/httputil"
@@ -144,6 +145,10 @@ func (p *ProjectService) Delete(w http.ResponseWriter, r *http.Request) error {
 	err = p.projectService.Delete(ctx, userID, projectID)
 	if err != nil {
 		log.Error("failed to delete project", zap.Error(err))
+
+		if errors.Is(err, repository.ErrProjectNotFound) {
+			return httperror.ErrNotFound
+		}
 
 		if errors.Is(err, service.ErrOnlyOwnerCanDeleteProject) {
 			return httperror.ErrForbidden

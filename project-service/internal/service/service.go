@@ -18,6 +18,8 @@ var (
 )
 
 // ProjectService defines the interface for project-related operations.
+//
+//go:generate mockgen -source=service.go -destination=mocks/service.go
 type ProjectService interface {
 	Create(ctx context.Context, createdBy uuid.UUID, project model.Project) error
 	Delete(ctx context.Context, userID uuid.UUID, projectID uuid.UUID) error
