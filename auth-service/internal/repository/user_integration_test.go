@@ -30,7 +30,7 @@ func setupTestDB(t *testing.T) *pgxpool.Pool {
 
 	var cfg config.DatabaseConfig
 
-	err := config.LoadConfig("./config/.env", &cfg)
+	err := config.LoadConfig("../../config/.env", &cfg)
 	if err != nil {
 		t.Fatalf("failed to load config: %v", err)
 	}
