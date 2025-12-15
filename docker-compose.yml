@@ -57,7 +57,7 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-      target: api
+      target: authservice
     env_file:
       - auth-service/config/.env
     ports:
@@ -72,15 +72,40 @@ services:
   migrate-authservice:
     build:
       context: .
-      target: migrate
+      target: migrate-auth
       dockerfile: Dockerfile
-    container_name: migrate
     env_file:
       - auth-service/config/.env
     depends_on:
       postgres:
         condition: service_healthy
-    command: [ "-command", "up", "-source", "file:///app/migrations" ]
+    command: [ "-command", "up", "-source", "file:///app/auth-service/migrations" ]
+  projectservice:
+    build:
+      context: .
+      target: projectservice
+      dockerfile: Dockerfile
+    env_file:
+      - project-service/config/.env
+    ports:
+      - "8081:8081"
+      - "50051:50051"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      migrate-projectservice:
+        condition: service_completed_successfully
+  migrate-projectservice:
+    build:
+      context: .
+      target: migrate-project
+      dockerfile: Dockerfile
+    env_file:
+      - project-service/config/.env
+    depends_on:
+      postgres:
+        condition: service_healthy
+    command: [ "-command", "up", "-source", "file:///app/project-service/migrations" ]
 
   monitoringservice:
     build:

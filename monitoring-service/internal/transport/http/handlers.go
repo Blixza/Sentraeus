@@ -23,13 +23,13 @@ import (
 )
 
 type MonitoringService struct {
-	monitoringService servicechecker.ServiceChecker
+	monitoringService servicechecker.IServiceChecker
 	serviceManager    servicemanager.ServiceManager
 	validator         *validate.Validator
 	jwtPublicKey      *rsa.PublicKey
 }
 
-func NewMonitoringService(monitoringService servicechecker.ServiceChecker, serviceManager servicemanager.ServiceManager, jwtPublicKey *rsa.PublicKey) *MonitoringService {
+func NewMonitoringService(monitoringService servicechecker.ServiceChecker, jwtPublicKey *rsa.PublicKey, serviceManager servicemanager.ServiceManager) *MonitoringService {
 	validator := validate.New()
 
 	return &MonitoringService{

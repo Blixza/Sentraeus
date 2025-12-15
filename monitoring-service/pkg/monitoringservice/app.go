@@ -74,7 +74,7 @@ func Run() {
 	serviceManager := service.NewServiceManager(serviceRepo, log)
 	serviceChecker := servicechecker.New(serviceRepo, historyRepo, producer, log, notifier)
 
-	monitoringService := server.NewMonitoringService(*serviceChecker, serviceManager, jwtPubKey)
+	monitoringService := server.NewMonitoringService(serviceChecker, jwtPubKey, serviceManager)
 
 	transport := server.NewServer([]server.Transport{
 		monitoringService,
