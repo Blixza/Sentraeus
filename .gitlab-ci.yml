@@ -80,7 +80,7 @@ test-all:
       awk -v cov="$TOTAL" 'BEGIN { if (cov < 30) exit 1 }'
   artifacts:
     paths:
-      - coverage.out
+      - coverage.filtered.out
     expire_in: 1 day
 
   coverage: '/total:\s+\(statements\)\s+([0-9]+\.[0-9]+)%/'
