@@ -264,7 +264,7 @@ func TestRemoveMember(t *testing.T) {
 		&MockMonitoringGRPC{},
 	)
 
-	repo.EXPECT().Delete(gomock.Any(), gomock.Any()).Times(1).Return(nil)
+	repo.EXPECT().RemoveMember(gomock.Any(), gomock.Any(), gomock.Any()).Times(1).Return(nil)
 
 	err := projectService.RemoveMember(context.Background(), uuid.New(), uuid.New())
 	require.NoError(t, err)
