@@ -60,7 +60,7 @@ def main():
 
     cfg = load_config(args.config) if args.config else {"exclude_regex": [], "exclude_substr": []}
     # defaults
-    default_substr = ["/mocks/"]
+    default_substr = ["/mocks/", "/gateway/"]
     default_regex = [r"\.pb\.go$"]
 
     substrs = default_substr + cfg.get("exclude_substr", []) + args.exclude_substr
