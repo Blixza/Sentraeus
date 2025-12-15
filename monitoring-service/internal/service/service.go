@@ -12,8 +12,8 @@ import (
 
 type ServiceManager interface {
 	Create(ctx context.Context, req *dto.CreateServiceRequest) (*service.Service, error)
-	Update(ctx context.Context, projectID uuid.UUID, req *dto.UpdateServiceRequest) (*service.Service, error)
-	Delete(ctx context.Context, projectID uuid.UUID) error
+	Update(ctx context.Context, serviceID uuid.UUID, req *dto.UpdateServiceRequest) (*service.Service, error)
+	Delete(ctx context.Context, serviceID uuid.UUID) error
 	GetByID(ctx context.Context, id uuid.UUID) (*service.Service, error)
 	ListActive(ctx context.Context) ([]*service.Service, error)
 	ExistsByProjectAndName(ctx context.Context, id uuid.UUID, name string) (bool, error)
@@ -55,8 +55,8 @@ func (s *serviceManager) Create(ctx context.Context, req *dto.CreateServiceReque
 	return svc, nil
 }
 
-func (s *serviceManager) Update(ctx context.Context, projectID uuid.UUID, req *dto.UpdateServiceRequest) (*service.Service, error) {
-	existing, err := s.repo.GetByID(ctx, projectID)
+func (s *serviceManager) Update(ctx context.Context, serviceID uuid.UUID, req *dto.UpdateServiceRequest) (*service.Service, error) {
+	existing, err := s.repo.GetByID(ctx, serviceID)
 	if err != nil {
 		s.log.Error("service finding error", zap.String("service_name", req.Name), zap.Error(err))
 
@@ -79,10 +79,10 @@ func (s *serviceManager) Update(ctx context.Context, projectID uuid.UUID, req *d
 	return existing, nil
 }
 
-func (s *serviceManager) Delete(ctx context.Context, projectID uuid.UUID) error {
-	err := s.repo.Delete(ctx, projectID)
+func (s *serviceManager) Delete(ctx context.Context, serviceID uuid.UUID) error {
+	err := s.repo.Delete(ctx, serviceID)
 	if err != nil {
-		s.log.Error("service deleting error", zap.Any("service_id", projectID), zap.Error(err))
+		s.log.Error("service deleting error", zap.Any("service_id", serviceID), zap.Error(err))
 	}
 
 	return nil

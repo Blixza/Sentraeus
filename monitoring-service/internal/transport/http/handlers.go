@@ -48,26 +48,26 @@ func NewMonitoringService(monitoringService servicechecker.IServiceChecker, jwtP
 func (s *MonitoringService) RegisterRoutes(router *http.ServeMux) {
 	authMiddleware := middleware.JWTAuth(s.jwtPublicKey)
 
-	router.HandleFunc("POST /create",
+	router.HandleFunc("POST /service",
 		httperror.HandleError(
 			authMiddleware(s.Create),
 		),
 	)
-	router.HandleFunc("PUT /update/{id}",
+	router.HandleFunc("PUT /service/{id}",
 		httperror.HandleError(
 			authMiddleware(s.Update),
 		),
 	)
-	router.HandleFunc("POST /delete/{id}",
+	router.HandleFunc("DELETE /service/{id}",
 		httperror.HandleError(
 			authMiddleware(s.Delete),
 		),
 	)
-	router.HandleFunc("POST /check-all",
-		httperror.HandleError(
-			authMiddleware(s.CheckAll),
-		),
-	)
+	// router.HandleFunc("POST /service/check-all",
+	// 	httperror.HandleError(
+	// 		authMiddleware(s.CheckAll),
+	// 	),
+	// )
 }
 
 func (s *MonitoringService) Create(w http.ResponseWriter, r *http.Request) error {
@@ -210,8 +210,7 @@ func (s *MonitoringService) Update(w http.ResponseWriter, r *http.Request) error
 		return httperror.ErrInternal
 	}
 
-	validate := validator.New()
-	if err := validate.Struct(req); err != nil {
+	if err := s.validator.V.Struct(req); err != nil {
 		log.Warn("validation failed",
 			zap.String("error", err.Error()),
 			zap.Any("request", req))
@@ -264,7 +263,7 @@ func (s *MonitoringService) Update(w http.ResponseWriter, r *http.Request) error
 		Timeout:    req.Timeout,
 	}
 
-	updatedService, err := s.serviceManager.Update(ctx, service.ProjectID, updateReq)
+	updatedService, err := s.serviceManager.Update(ctx, serviceID, updateReq)
 	if err != nil {
 		log.Error("failed to update service",
 			zap.Error(err),
