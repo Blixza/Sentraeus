@@ -6,8 +6,8 @@ import (
 	"github.com/google/uuid"
 )
 
-// ServicesRepository represents a repository for managing services.
-type ServicesRepository interface {
+// Repository represents a repository for managing services.
+type Repository interface {
 	Create(ctx context.Context, s *Service) error
 
 	// GetByID retrieves a Service entity using its unique identifier.

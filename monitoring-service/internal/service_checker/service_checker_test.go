@@ -2,131 +2,68 @@ package servicechecker_test
 
 import (
 	"context"
-	"errors"
-	"fmt"
-	"testing"
-	"time"
-
-	"monitoring_service/internal/config"
-	"monitoring_service/internal/db"
-	"monitoring_service/internal/db/postgres"
 	"monitoring_service/internal/domain/service"
 	statushistory "monitoring_service/internal/domain/status_history"
-	usecase "monitoring_service/internal/service_checker"
+	servicechecker "monitoring_service/internal/service_checker"
+	mock_broker "monitoring_service/test/mocks/broker"
+	mock_service "monitoring_service/test/mocks/service"
+	mock_statushistory "monitoring_service/test/mocks/status_history"
+	"net/http"
+	"net/http/httptest"
+	"testing"
 
+	"github.com/golang/mock/gomock"
 	"github.com/google/uuid"
-	"github.com/stretchr/testify/require"
+	"github.com/stretchr/testify/assert"
 	"go.uber.org/zap"
 )
 
-var ErrNotFound = errors.New("not found")
+func TestServiceChecker_RecoveryTriggersKafka(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	defer ctrl.Finish()
 
-type MockServiceRepo struct {
-	Services []*service.Service
-}
+	mockServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+        w.WriteHeader(http.StatusOK) 
+    }))
+	defer mockServer.Close()
 
-func (m *MockServiceRepo) Create(s *service.Service) error {
-	_ = s
-
-	return nil
-}
-func (m *MockServiceRepo) GetByID(id uuid.UUID) (*service.Service, error) {
-	for _, s := range m.Services {
-		if s.ID == id {
-			return s, nil
-		}
-	}
-
-	return nil, ErrNotFound
-}
-func (m *MockServiceRepo) Update(s *service.Service) error {
-	_ = s
-
-	return nil
-}
-func (m *MockServiceRepo) Delete(id uuid.UUID) error {
-	_ = id
-
-	return nil
-}
-func (m *MockServiceRepo) ListActive() ([]*service.Service, error) { return m.Services, nil }
-
-type MockHistoryRepo struct {
-	Histories []*statushistory.ServiceStatusHistory
-}
-
-func (m *MockHistoryRepo) Create(h *statushistory.ServiceStatusHistory) error {
-	m.Histories = append(m.Histories, h)
-
-	return nil
-}
-func (m *MockHistoryRepo) ListServices(
-	serviceID uuid.UUID,
-	since time.Time,
-) ([]*statushistory.ServiceStatusHistory, error) {
-	_ = serviceID
-	_ = since
-
-	return nil, nil
-}
-
-type MockNotifier struct {
-	LastService string
-	LastStatus  statushistory.Status
-}
-
-// Notify sends a notification about a service status change to Telegram.
-func (m *MockNotifier) Notify(serviceName string, status statushistory.Status, msg string) error {
-	m.LastService = serviceName
-	m.LastStatus = status
-
-	_ = msg
-
-	return nil
-}
-
-func TestServiceChecker_CheckAll(t *testing.T) {
-	t.Parallel()
+	mockServiceRepo := mock_service.NewMockRepository(ctrl)
+    mockHistoryRepo := mock_statushistory.NewMockRepository(ctrl)
+    mockProducer := mock_broker.NewMockProducer(ctrl)
+    nopLogger := zap.NewNop()
 
 	ctx := context.Background()
+	serviceID := uuid.New()
 
-	var cfg config.DatabaseConfig
+	svc := &service.Service{
+        ID: serviceID,
+        Name: "Recovering Service",
+        URL: mockServer.URL,
+        Interval: 1,
+		ExpectedStatus: http.StatusOK,
+    }
 
-	config.LoadConfig(".env", &cfg)
+	mockHistoryRepo.EXPECT().GetLastStatus(gomock.Any(), serviceID).
+		Return(statushistory.StatusDown, nil).
+		Times(1)
 
-	dsn := fmt.Sprintf(
-		"postgres://%s:%s@%s:%s/%s?sslmode=disable",
-		cfg.User,
-		cfg.Password,
-		cfg.Host,
-		cfg.Port,
-		cfg.DBName,
-	)
+	mockHistoryRepo.EXPECT().Create(gomock.Any(), gomock.Any()).
+        DoAndReturn(func(ctx context.Context, history *statushistory.ServiceStatusHistory) error {
+            assert.Equal(t, statushistory.StatusUp, history.Status)
+            assert.Equal(t, serviceID, history.ServiceID)
+            return nil
+        }).
+        Times(1)
+        
+    mockProducer.EXPECT().Produce(gomock.Any(), gomock.Any(), gomock.Any()).
+        Return(nil).
+        Times(1)
+        
+    mockServiceRepo.EXPECT().ListActive(gomock.Any()).Times(0)
 
-	db, err := db.NewPostgresPool(dsn)
-	if err != nil {
-		t.Error("failed to connect to db", zap.Error(err))
-	}
-	defer db.Close()
+	checker := servicechecker.New(mockServiceRepo, mockHistoryRepo, mockProducer, nopLogger, nil)
 
-	serviceRepo := postgres.NewServiceRepo(db)
-	historyRepo := postgres.NewStatusHistoryPool(db)
+	err := checker.ProcessCheckService(ctx, svc)
 
-	checker := usecase.New(serviceRepo, historyRepo, nil, nil, nil) // TODO
-
-	services, err := serviceRepo.ListActive(ctx)
-	if err != nil {
-		t.Error("failed to get services", err)
-	}
-
-	checker.CheckAll(ctx)
-
-	for _, s := range services {
-		hist, err := historyRepo.LastByServiceID(ctx, s.ID)
-
-		require.NotZero(t, hist, "no history found for service %s", s.Name)
-		require.NoError(t, err)
-		require.NotNil(t, hist)
-		require.Equal(t, s.ExpectedStatus, hist.HTTPStatus)
-	}
+	assert.NoError(t, err, "ProcessCheckService should complete successfully.")
 }

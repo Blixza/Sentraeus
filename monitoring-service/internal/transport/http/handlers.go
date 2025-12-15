@@ -29,7 +29,7 @@ type MonitoringService struct {
 	jwtPublicKey      *rsa.PublicKey
 }
 
-func NewMonitoringService(monitoringService servicechecker.ServiceChecker, jwtPublicKey *rsa.PublicKey, serviceManager servicemanager.ServiceManager) *MonitoringService {
+func NewMonitoringService(monitoringService servicechecker.IServiceChecker, jwtPublicKey *rsa.PublicKey, serviceManager servicemanager.ServiceManager) *MonitoringService {
 	validator := validate.New()
 
 	return &MonitoringService{

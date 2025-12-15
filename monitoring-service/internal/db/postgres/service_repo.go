@@ -16,7 +16,7 @@ type ServiceRepo struct {
 }
 
 // NewServiceRepo creates a new instance of ServiceRepo.
-func NewServiceRepo(db *pgxpool.Pool) *ServiceRepo {
+func NewServiceRepo(db *pgxpool.Pool) service.Repository {
 	return &ServiceRepo{
 		db: db,
 	}

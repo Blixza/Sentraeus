@@ -10,7 +10,6 @@ import (
 	"sync"
 	"time"
 
-	"monitoring_service/internal/db/postgres"
 	"monitoring_service/internal/domain/service"
 	statushistory "monitoring_service/internal/domain/status_history"
 	"monitoring_service/internal/kafka/broker"
@@ -30,9 +29,9 @@ type IServiceChecker interface {
 // ServiceChecker is the main use case structure responsible for running
 // health checks, accessing service and history repositories, and managing notifications.
 type ServiceChecker struct {
-	ServiceRepo *postgres.ServiceRepo
-	HistoryRepo *postgres.StatusHistoryRepo
-	Producer    *broker.KafkaProducer
+	ServiceRepo service.Repository
+	HistoryRepo statushistory.Repository
+	Producer    broker.Producer
 	log         *zap.Logger
 	Notifier    Notifier
 }
@@ -53,9 +52,9 @@ type Notifier interface {
 
 // New creates and returns a new instance of ServiceChecker with all required dependencies.
 func New(
-	serviceRepo *postgres.ServiceRepo,
-	historyRepo *postgres.StatusHistoryRepo,
-	producer *broker.KafkaProducer,
+	serviceRepo service.Repository,
+	historyRepo statushistory.Repository,
+	producer broker.Producer,
 	log *zap.Logger,
 	notifier Notifier,
 ) *ServiceChecker {
@@ -171,11 +170,9 @@ func (c *ServiceChecker) ProcessCheckService(ctx context.Context, s *service.Ser
 
 	log.Info("history record saved", zap.String("status", string(history.Status)))
 
-	if history.Status != statushistory.StatusUp {
-		err = c.publishStatusEvent(ctx, history, s, s.URL, result.ErrorMessage)
-		if err != nil {
-			log.Error("status event publish on kafka error", zap.Error(err))
-		}
+	err = c.publishStatusEvent(ctx, history, s, s.URL, result.ErrorMessage)
+	if err != nil {
+		log.Error("status event publish on kafka error", zap.Error(err))
 	}
 
 	return nil

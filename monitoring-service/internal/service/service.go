@@ -20,11 +20,11 @@ type ServiceManager interface {
 }
 
 type serviceManager struct {
-	repo service.ServicesRepository
+	repo service.Repository
 	log *zap.Logger
 }
 
-func NewServiceManager(repo service.ServicesRepository, log *zap.Logger) *serviceManager {
+func NewServiceManager(repo service.Repository, log *zap.Logger) *serviceManager {
 	return &serviceManager{
 		repo: repo,
 		log: log,

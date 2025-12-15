@@ -15,12 +15,17 @@ const (
 	eventTopic    = "events_topic"
 )
 
+type Producer interface {
+	Produce(ctx context.Context, key, payload []byte) error
+	Close() error
+}
+
 type KafkaProducer struct {
 	writer *kafka.Writer
 	log *zap.Logger
 }
 
-func NewProducer(ctx context.Context) *KafkaProducer {
+func NewProducer(ctx context.Context) Producer {
 	log := logger.FromContext(ctx)
 
 	writer := kafka.NewWriter(kafka.WriterConfig{
