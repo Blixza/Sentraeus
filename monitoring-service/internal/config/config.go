@@ -15,6 +15,7 @@ type MonitoringServiceConfig struct {
 	JWTPublicKey       string `env:"JWT_PUBLIC_KEY" env-required:"true"`
 	GRPC               GRPCConfig
 	ProjectService     ProjectService
+	Kafka              KafkaConfig
 }
 
 type DatabaseConfig struct {
@@ -36,6 +37,11 @@ type GRPCConfig struct {
 
 type ProjectService struct {
 	Addr string `env:"PROJECT_SERVICE_ADDR" env-required:"true"`
+}
+
+type KafkaConfig struct {
+	Host string `env:"KAFKA_HOST" env-required:"true"`
+	Port string `env:"KAFKA_PORT" env-required:"true"`
 }
 
 func LoadConfig(path string, cfg any) error {

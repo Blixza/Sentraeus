@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"monitoring_service/internal/kafka/events"
 	"monitoring_service/internal/logger"
+	"net"
 	"time"
 
 	"github.com/segmentio/kafka-go"
@@ -15,26 +16,26 @@ type MessageProcessor func(ctx context.Context, msg kafka.Message) error
 
 type KafkaConsumer struct {
 	reader *kafka.Reader
-	log *zap.Logger
+	log    *zap.Logger
 }
 
-func NewConsumer(ctx context.Context, groupID string) *KafkaConsumer {
+func NewConsumer(ctx context.Context, groupID string, host string, port string) *KafkaConsumer {
 	log := logger.FromContext(ctx)
-	
+
 	reader := kafka.NewReader(kafka.ReaderConfig{
-		Brokers:   []string{brokerAddress},
-		Topic:     eventTopic,
-		GroupID:   groupID,
-		MinBytes:  10e3,    // 10KB
-		MaxBytes:  10e6,    // 10MB
-		MaxWait:   1 * time.Second,
+		Brokers:  []string{net.JoinHostPort(host, port)},
+		Topic:    eventTopic,
+		GroupID:  groupID,
+		MinBytes: 10e3, // 10KB
+		MaxBytes: 10e6, // 10MB
+		MaxWait:  1 * time.Second,
 	})
 
 	log.Info("kafka consumer initialized")
 
 	return &KafkaConsumer{
 		reader: reader,
-		log: log,
+		log:    log,
 	}
 }
 
@@ -74,18 +75,18 @@ func (c *KafkaConsumer) Start(ctx context.Context, processor MessageProcessor) {
 }
 
 func HandleStatusEvent(ctx context.Context, msg kafka.Message) error {
-    log := logger.FromContext(ctx)
-    
-    var event events.StatusEvent
-    
-    if err := json.Unmarshal(msg.Value, &event); err != nil {
-        log.Error("failed to unmarshal status event", zap.Error(err))
-        return nil
-    }
+	log := logger.FromContext(ctx)
 
-    if event.NewStatus == "UP" {
-        log.Info("service recovered1", zap.String("service", event.ServiceName))
-    }
+	var event events.StatusEvent
 
-    return nil
+	if err := json.Unmarshal(msg.Value, &event); err != nil {
+		log.Error("failed to unmarshal status event", zap.Error(err))
+		return nil
+	}
+
+	if event.NewStatus == "UP" {
+		log.Info("service recovered1", zap.String("service", event.ServiceName))
+	}
+
+	return nil
 }

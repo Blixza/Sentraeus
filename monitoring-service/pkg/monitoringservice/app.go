@@ -66,7 +66,7 @@ func Run() {
 
 	log.Info("connected to db")
 
-	producer := broker.NewProducer(ctx)
+	producer := broker.NewProducer(ctx, cfg.Kafka.Host, cfg.Kafka.Port)
 	defer producer.Close()
 
 	serviceRepo := postgres.NewServiceRepo(db)
@@ -108,7 +108,7 @@ func Run() {
 	ticker := time.NewTicker(time.Duration(cfg.CheckIntervalsSecs) * time.Second)
 	defer ticker.Stop()
 
-	consumer := broker.NewConsumer(ctx, "notification-service-group")
+	consumer := broker.NewConsumer(ctx, "notification-service-group", cfg.Kafka.Host, cfg.Kafka.Port)
 	defer consumer.Close()
 
 	go consumer.Start(ctx, broker.HandleStatusEvent)
