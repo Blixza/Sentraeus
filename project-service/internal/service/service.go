@@ -133,7 +133,12 @@ func (s *ProjectServicePostgres) GetMember(
 	return member, nil
 }
 
-func (s *ProjectServicePostgres) GetServicesInProject(ctx context.Context, projectID uuid.UUID, userID uuid.UUID) ([]model.Service, error) {
+// GetServicesInProject returns all services in a project.
+func (s *ProjectServicePostgres) GetServicesInProject(
+	ctx context.Context,
+	projectID uuid.UUID,
+	userID uuid.UUID,
+) ([]model.Service, error) {
 	if userID != uuid.Nil {
 		_, err := s.GetMember(ctx, projectID, userID)
 		if err != nil {

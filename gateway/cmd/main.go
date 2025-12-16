@@ -1,3 +1,4 @@
+// Package main is the entry point for the gateway application.
 package main
 
 import (
@@ -5,6 +6,12 @@ import (
 	"maps"
 	"net/http"
 	"slices"
+	"time"
+)
+
+const (
+	ReadTimeout  = 10 * time.Second
+	WriteTimeout = 10 * time.Second
 )
 
 type Gateway struct {
@@ -20,6 +27,7 @@ func NewGateway() *Gateway {
 			"service": "http://monitoringservice:8080",
 			"user":    "http://authservice:8080",
 		},
+		//nolint:exhaustruct
 		client: &http.Client{},
 	}
 }
@@ -42,8 +50,9 @@ func CORSMiddleware(next http.Handler) http.Handler {
 		w.Header().Set("Access-Control-Allow-Headers", "Content-Type, Authorization, X-Requested-With, Cookie")
 		w.Header().Set("Access-Control-Expose-Headers", "Set-Cookie")
 
-		if r.Method == "OPTIONS" {
+		if r.Method == http.MethodOptions {
 			w.WriteHeader(http.StatusOK)
+
 			return
 		}
 
@@ -57,18 +66,21 @@ func (g Gateway) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	baseURL, ok := g.services[service]
 	if !ok {
 		http.Error(w, "service not found", http.StatusNotFound)
+
 		return
 	}
 
 	targetURL := baseURL + r.URL.Path
 
-	req, err := http.NewRequest(
+	req, err := http.NewRequestWithContext(
+		r.Context(),
 		r.Method,
 		targetURL,
 		r.Body,
 	)
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
+
 		return
 	}
 
@@ -81,14 +93,18 @@ func (g Gateway) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	resp, err := g.client.Do(req)
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
+
 		return
 	}
-	defer resp.Body.Close()
+
+	defer func() {
+		_ = resp.Body.Close()
+	}()
 
 	maps.Copy(w.Header(), resp.Header)
 
 	w.WriteHeader(resp.StatusCode)
-	io.Copy(w, resp.Body)
+	_, _ = io.Copy(w, resp.Body)
 }
 
 func main() {
@@ -100,5 +116,16 @@ func main() {
 
 	handler := CORSMiddleware(mux)
 
-	http.ListenAndServe(":8080", handler)
+	//nolint:exhaustruct
+	srv := http.Server{
+		Addr:         ":8080",
+		Handler:      handler,
+		ReadTimeout:  ReadTimeout,
+		WriteTimeout: WriteTimeout,
+	}
+
+	err := srv.ListenAndServe()
+	if err != nil {
+		panic(err)
+	}
 }

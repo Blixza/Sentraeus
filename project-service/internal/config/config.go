@@ -39,6 +39,7 @@ type HTTPConfig struct {
 	Port string `env:"HTTP_PORT" env-required:"true"`
 }
 
+// MonitoringServiceGRPC holds the gRPC server configuration.
 type MonitoringServiceGRPC struct {
 	Addr string `env:"MONITORING_SERVICE_GRPC_ADDR" env-required:"true"`
 }

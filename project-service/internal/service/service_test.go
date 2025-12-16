@@ -17,7 +17,7 @@ import (
 type MockMonitoringGRPC struct {
 }
 
-func (*MockMonitoringGRPC) ListServicesInProject(ctx context.Context, projectID uuid.UUID) ([]grpcclient.Service, error) {
+func (*MockMonitoringGRPC) ListServicesInProject(_ context.Context, _ uuid.UUID) ([]grpcclient.Service, error) {
 	return []grpcclient.Service{
 		{
 			ID:             "5f0704db-988c-404b-9b36-7eceea2e8145",
@@ -46,9 +46,11 @@ func TestCreateService(t *testing.T) {
 
 	repo.EXPECT().Create(gomock.Any(), gomock.Any(), gomock.Any()).Times(1).Return(nil)
 
-	err := projectService.Create(context.Background(), uuid.New(), model.Project{
-		Name: "Project 1",
-	})
+	err := projectService.Create(context.Background(), uuid.New(),
+		//nolint:exhaustruct
+		model.Project{
+			Name: "Project 1",
+		})
 	require.NoError(t, err)
 }
 
@@ -67,9 +69,11 @@ func TestCreateServiceError(t *testing.T) {
 
 	repo.EXPECT().Create(gomock.Any(), gomock.Any(), gomock.Any()).Times(1).Return(errtest)
 
-	err := projectService.Create(context.Background(), uuid.New(), model.Project{
-		Name: "Project 1",
-	})
+	err := projectService.Create(context.Background(), uuid.New(),
+		//nolint:exhaustruct
+		model.Project{
+			Name: "Project 1",
+		})
 	require.Error(t, err)
 }
 
@@ -85,9 +89,11 @@ func TestDeleteService(t *testing.T) {
 	)
 
 	repo.EXPECT().Delete(gomock.Any(), gomock.Any()).Times(1).Return(nil)
-	repo.EXPECT().GetMember(gomock.Any(), gomock.Any(), gomock.Any()).Times(1).Return(model.Member{
-		Role: "owner",
-	}, nil)
+	repo.EXPECT().GetMember(gomock.Any(), gomock.Any(), gomock.Any()).Times(1).Return(
+		//nolint:exhaustruct
+		model.Member{
+			Role: "owner",
+		}, nil)
 
 	err := projectService.Delete(context.Background(), uuid.New(), uuid.New())
 	require.NoError(t, err)
@@ -105,9 +111,11 @@ func TestDeleteMemberDelete(t *testing.T) {
 	)
 
 	repo.EXPECT().Delete(gomock.Any(), gomock.Any()).Times(0).Return(nil)
-	repo.EXPECT().GetMember(gomock.Any(), gomock.Any(), gomock.Any()).Times(1).Return(model.Member{
-		Role: "member",
-	}, nil)
+	repo.EXPECT().GetMember(gomock.Any(), gomock.Any(), gomock.Any()).Times(1).Return(
+		//nolint:exhaustruct
+		model.Member{
+			Role: "member",
+		}, nil)
 
 	err := projectService.Delete(context.Background(), uuid.New(), uuid.New())
 	require.Error(t, err)
@@ -125,9 +133,11 @@ func TestDeleteServiceError(t *testing.T) {
 	)
 
 	repo.EXPECT().Delete(gomock.Any(), gomock.Any()).Times(1).Return(errtest)
-	repo.EXPECT().GetMember(gomock.Any(), gomock.Any(), gomock.Any()).Times(1).Return(model.Member{
-		Role: "owner",
-	}, nil)
+	repo.EXPECT().GetMember(gomock.Any(), gomock.Any(), gomock.Any()).Times(1).Return(
+		//nolint:exhaustruct
+		model.Member{
+			Role: "owner",
+		}, nil)
 
 	err := projectService.Delete(context.Background(), uuid.New(), uuid.New())
 	require.Error(t, err)
@@ -145,7 +155,15 @@ func TestDeleteMemberError(t *testing.T) {
 	)
 
 	repo.EXPECT().Delete(gomock.Any(), gomock.Any()).Times(0).Return(nil)
-	repo.EXPECT().GetMember(gomock.Any(), gomock.Any(), gomock.Any()).Times(1).Return(model.Member{}, errtest)
+	repo.EXPECT().GetMember(
+		gomock.Any(),
+		gomock.Any(),
+		gomock.Any(),
+	).Times(1).Return(
+		//nolint:exhaustruct
+		model.Member{},
+		errtest,
+	)
 
 	err := projectService.Delete(context.Background(), uuid.New(), uuid.New())
 	require.Error(t, err)
@@ -196,7 +214,14 @@ func TestFindByID(t *testing.T) {
 		&MockMonitoringGRPC{},
 	)
 
-	repo.EXPECT().FindByID(gomock.Any(), gomock.Any()).Times(1).Return(model.Project{}, nil)
+	repo.EXPECT().FindByID(
+		gomock.Any(),
+		gomock.Any(),
+	).Times(1).Return(
+		//nolint:exhaustruct
+		model.Project{},
+		nil,
+	)
 
 	_, err := projectService.FindByID(context.Background(), uuid.New())
 	require.NoError(t, err)
@@ -213,7 +238,14 @@ func TestFindByIDError(t *testing.T) {
 		&MockMonitoringGRPC{},
 	)
 
-	repo.EXPECT().FindByID(gomock.Any(), gomock.Any()).Times(1).Return(model.Project{}, errtest)
+	repo.EXPECT().FindByID(
+		gomock.Any(),
+		gomock.Any(),
+	).Times(1).Return(
+		//nolint:exhaustruct
+		model.Project{},
+		errtest,
+	)
 
 	_, err := projectService.FindByID(context.Background(), uuid.New())
 	require.Error(t, err)
@@ -232,7 +264,12 @@ func TestAddMember(t *testing.T) {
 
 	repo.EXPECT().AddMember(gomock.Any(), gomock.Any(), gomock.Any()).Times(1).Return(nil)
 
-	err := projectService.AddMember(context.Background(), uuid.New(), model.Member{})
+	err := projectService.AddMember(
+		context.Background(),
+		uuid.New(),
+		//nolint:exhaustruct
+		model.Member{},
+	)
 	require.NoError(t, err)
 }
 
@@ -249,7 +286,12 @@ func TestAddMemberError(t *testing.T) {
 
 	repo.EXPECT().AddMember(gomock.Any(), gomock.Any(), gomock.Any()).Times(1).Return(errtest)
 
-	err := projectService.AddMember(context.Background(), uuid.New(), model.Member{})
+	err := projectService.AddMember(
+		context.Background(),
+		uuid.New(),
+		//nolint:exhaustruct
+		model.Member{},
+	)
 	require.Error(t, err)
 }
 
@@ -298,9 +340,11 @@ func TestGetServicesInProject(t *testing.T) {
 		&MockMonitoringGRPC{},
 	)
 
-	repo.EXPECT().GetMember(gomock.Any(), gomock.Any(), gomock.Any()).Times(1).Return(model.Member{
-		Role: "owner",
-	}, nil)
+	repo.EXPECT().GetMember(gomock.Any(), gomock.Any(), gomock.Any()).Times(1).Return(
+		//nolint:exhaustruct
+		model.Member{
+			Role: "owner",
+		}, nil)
 
 	services, err := projectService.GetServicesInProject(context.Background(), uuid.New(), uuid.New())
 	require.NotEmpty(t, services)

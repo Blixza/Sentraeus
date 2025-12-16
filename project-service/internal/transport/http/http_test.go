@@ -30,7 +30,7 @@ func TestCreateProject(t *testing.T) {
 
 	body := `{"name": "Project 1"}`
 
-	req, _ := http.NewRequest("POST", "/projects/", strings.NewReader(body))
+	req, _ := http.NewRequestWithContext(t.Context(), http.MethodPost, "/projects/", strings.NewReader(body))
 	err := srv.Create(rr, req)
 
 	require.NoError(t, err)
@@ -51,7 +51,7 @@ func TestCreateProjectBadRequest(t *testing.T) {
 
 	body := `{}`
 
-	req, _ := http.NewRequest("POST", "/projects/", strings.NewReader(body))
+	req, _ := http.NewRequestWithContext(t.Context(), http.MethodPost, "/projects/", strings.NewReader(body))
 	err := srv.Create(rr, req)
 
 	require.Error(t, err)
@@ -69,7 +69,7 @@ func TestDeleteProject(t *testing.T) {
 
 	rr := httptest.NewRecorder()
 
-	req, _ := http.NewRequest("DELETE", "/projects/", nil)
+	req, _ := http.NewRequestWithContext(t.Context(), http.MethodDelete, "/projects/", nil)
 	req.SetPathValue("id", "5f0704db-988c-404b-9b36-7eceea2e8145")
 	err := srv.Delete(rr, req)
 
@@ -89,7 +89,7 @@ func TestDeleteWrongUUID(t *testing.T) {
 
 	rr := httptest.NewRecorder()
 
-	req, _ := http.NewRequest("DELETE", "/projects/", nil)
+	req, _ := http.NewRequestWithContext(t.Context(), http.MethodDelete, "/projects/", nil)
 	req.SetPathValue("id", "5f0704db-988c-404b-9b36-7eceea2e814")
 	err := srv.Delete(rr, req)
 
@@ -108,11 +108,12 @@ func TestDeleteProjectNotFound(t *testing.T) {
 
 	rr := httptest.NewRecorder()
 
-	req, _ := http.NewRequest("DELETE", "/projects/", nil)
+	req, _ := http.NewRequestWithContext(t.Context(), http.MethodDelete, "/projects/", nil)
 	req.SetPathValue("id", "8ff6176c-d03d-4a26-9bc9-69012323a3ad")
 	err := srv.Delete(rr, req)
 
 	require.Error(t, err)
+
 	if !errors.Is(err, httperror.ErrNotFound) {
 		require.Fail(t, "error must be not found")
 	}
@@ -126,15 +127,20 @@ func TestOnlyOwnerCanDelete(t *testing.T) {
 
 	srv := httptransport.NewProjectService(mockservice, nil)
 
-	mockservice.EXPECT().Delete(gomock.Any(), gomock.Any(), gomock.Any()).Times(1).Return(service.ErrOnlyOwnerCanDeleteProject)
+	mockservice.EXPECT().Delete(
+		gomock.Any(),
+		gomock.Any(),
+		gomock.Any(),
+	).Times(1).Return(service.ErrOnlyOwnerCanDeleteProject)
 
 	rr := httptest.NewRecorder()
 
-	req, _ := http.NewRequest("DELETE", "/projects/", nil)
+	req, _ := http.NewRequestWithContext(t.Context(), http.MethodDelete, "/projects/", nil)
 	req.SetPathValue("id", "8ff6176c-d03d-4a26-9bc9-69012323a3ad")
 	err := srv.Delete(rr, req)
 
 	require.Error(t, err)
+
 	if !errors.Is(err, httperror.ErrForbidden) {
 		require.Fail(t, "error must be forbidden")
 	}
@@ -152,7 +158,7 @@ func TestGetServicesInProject(t *testing.T) {
 
 	rr := httptest.NewRecorder()
 
-	req, _ := http.NewRequest("GET", "/projects/", nil)
+	req, _ := http.NewRequestWithContext(t.Context(), http.MethodGet, "/projects/", nil)
 	req.SetPathValue("id", "5f0704db-988c-404b-9b36-7eceea2e8145")
 	err := srv.GetServicesInProject(rr, req)
 
@@ -172,7 +178,7 @@ func TestGetProjects(t *testing.T) {
 
 	rr := httptest.NewRecorder()
 
-	req, _ := http.NewRequest("GET", "/projects/", nil)
+	req, _ := http.NewRequestWithContext(t.Context(), http.MethodGet, "/projects/", nil)
 	err := srv.GetProjects(rr, req)
 
 	require.NoError(t, err)

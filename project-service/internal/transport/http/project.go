@@ -167,6 +167,7 @@ func (p *ProjectService) Delete(w http.ResponseWriter, r *http.Request) error {
 	return nil
 }
 
+// GetServicesInProject handles project service retrieval requests.
 func (p *ProjectService) GetServicesInProject(w http.ResponseWriter, r *http.Request) error {
 	ctx := r.Context()
 	userID := middleware.GetUserID(r)

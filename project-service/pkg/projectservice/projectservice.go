@@ -57,6 +57,9 @@ func Run() {
 	}
 
 	monitoringService, err := grpcclient.NewMonitoringServiceClient(cfg.Monitoring.Addr)
+	if err != nil {
+		panic(err)
+	}
 
 	projectRepository := repository.NewPostgresProjectRepository(pool)
 	projectService := service.NewProjectServicePostgres(projectRepository, monitoringService)
