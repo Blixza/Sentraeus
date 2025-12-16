@@ -44,6 +44,11 @@ func (s *AuthService) RegisterRoutes(router *http.ServeMux) {
 			middleware.AuthCookie(s.sessionService)(s.RefreshJWT),
 		),
 	)
+	router.HandleFunc("POST /auth/bottoken/",
+		httperror.HandleError(
+			middleware.AuthCookie(s.sessionService)(s.GetBotToken),
+		),
+	)
 }
 
 // SignUpRequest represents the data required for user sign-up.
@@ -200,6 +205,32 @@ func (s *AuthService) RefreshJWT(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		log.Error("failed to refresh jwt", zap.Error(err), zap.Any("user_id", session.UserID))
 
+		return httperror.ErrInternal
+	}
+
+	err = httputil.WriteJSON(w, response.Ok("Ok", map[string]string{"token": token}))
+	if err != nil {
+		log.Error("failed to write json", zap.Error(err), zap.Any("user_id", session.UserID))
+
+		return httperror.ErrInternal
+	}
+
+	return nil
+}
+
+func (s *AuthService) GetBotToken(w http.ResponseWriter, r *http.Request) error {
+	ctx := r.Context()
+	log := logger.FromCtx(ctx)
+
+	session, ok := middleware.GetSessionFromCtx(r.Context())
+	if !ok {
+		return httperror.ErrUnauthorized
+	}
+
+	log.Debug("get bot token", zap.Any("user_id", session.UserID))
+
+	token, err := s.authService.GetBotToken(ctx, session.UserID)
+	if err != nil {
 		return httperror.ErrInternal
 	}
 

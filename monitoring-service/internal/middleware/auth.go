@@ -33,22 +33,28 @@ func JWTAuth(jwtPublicKey *rsa.PublicKey) func(next httperror.HandlerFunc) httpe
 				return jwtPublicKey, nil
 			},
 				jwt.WithValidMethods([]string{jwt.SigningMethodRS256.Alg()}),
-				jwt.WithExpirationRequired(),
 				jwt.WithIssuedAt(),
 				jwt.WithIssuer("sentraeus"),
-				jwt.WithSubject("sentraeus"),
 			)
 			if err != nil {
 				return httperror.ErrUnauthorized
 			}
 
-			expTime, err := token.Claims.GetExpirationTime()
+			sub, err := token.Claims.GetSubject()
 			if err != nil {
 				return httperror.ErrUnauthorized
 			}
 
-			if expTime.Before(time.Now()) {
-				return httperror.ErrUnauthorized
+			if sub == "sentraeus" {
+				expTime, err := token.Claims.GetExpirationTime()
+				if err != nil {
+					return httperror.ErrUnauthorized
+				}
+
+				if expTime.Before(time.Now()) {
+					return httperror.ErrUnauthorized
+				}
+
 			}
 
 			claims, ok := token.Claims.(jwt.MapClaims)
