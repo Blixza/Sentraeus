@@ -7,6 +7,8 @@ import (
 )
 
 // Repository represents a repository for managing services.
+//
+//go:generate mockgen -source=repository.go -destination=../../../test/mocks/repository_mock.go -package=mocks
 type Repository interface {
 	Create(ctx context.Context, s *Service) error
 

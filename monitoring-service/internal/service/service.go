@@ -10,6 +10,7 @@ import (
 	"go.uber.org/zap"
 )
 
+//go:generate mockgen -source=service.go -destination=../../test/mocks/service/service_repo.go -package=mock_service
 type ServiceManager interface {
 	Create(ctx context.Context, req *dto.CreateServiceRequest) (*service.Service, error)
 	Update(ctx context.Context, serviceID uuid.UUID, req *dto.UpdateServiceRequest) (*service.Service, error)

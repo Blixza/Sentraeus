@@ -4,6 +4,3 @@
 !*.example.env
 !.*.example.env
 .out
-
-/mocks/
-*.pb.go

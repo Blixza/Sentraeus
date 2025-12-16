@@ -15,6 +15,7 @@ const (
 	eventTopic = "events_topic"
 )
 
+//go:generate mockgen -source=producer.go -destination=../../../test/mocks/broker/broker.go -package=mock_broker
 type Producer interface {
 	Produce(ctx context.Context, key, payload []byte) error
 	Close() error
