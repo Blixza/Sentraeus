@@ -65,10 +65,10 @@ func (b *Bot) handleServices(_ context.Context, chatID int64, _ ...string) strin
 	sb.WriteString("*Ваши сервисы:*\n\n")
 
 	for i, service := range services {
-		sb.WriteString(fmt.Sprintf("%d. `%s`\n", i+1, service))
+		fmt.Fprintf(&sb, "%d. `%s`\n", i+1, service)
 	}
 
-	sb.WriteString(fmt.Sprintf("\nВсего: *%d* сервисов", len(services)))
+	fmt.Fprintf(&sb, "\nВсего: *%d* сервисов", len(services))
 
 	return sb.String()
 }
@@ -135,7 +135,7 @@ func (b *Bot) handleToken(ctx context.Context, chatID int64, token string) {
 
 	services := b.getUserServices(ctx, token)
 
-	serviceURLs := make([]string, 0, len(services))
+	serviceURLs := make([]string, len(services))
 	for i, service := range services {
 		serviceURLs[i] = service.URL
 	}
@@ -222,7 +222,7 @@ func (b *Bot) validateJWTToken(ctx context.Context, tokenString string) (jwt.Map
 
 	exp, err := claims.GetExpirationTime()
 
-	if err == nil {
+	if err == nil && exp != nil {
 		expTime := time.Unix(exp.Unix(), 0)
 		if time.Now().After(expTime) {
 			log.Warn("JWT token is expired",
