@@ -13,7 +13,7 @@ import (
 
 func (c *Consumer) processMessage(data []byte) {
 	ctx := context.Background()
-	log := logger.LoggerFromContext(ctx)
+	log := logger.FromContext(ctx)
 
 	log.Debug("Processing Kafka message",
 		zap.String("data", string(data)),
@@ -21,11 +21,14 @@ func (c *Consumer) processMessage(data []byte) {
 	)
 
 	var msg domain.KafkaMessage
-	if err := json.Unmarshal(data, &msg); err != nil {
+
+	err := json.Unmarshal(data, &msg)
+	if err != nil {
 		log.Error("Failed to parse Kafka message",
 			zap.Error(err),
 			zap.String("data", string(data)),
 		)
+
 		return
 	}
 
@@ -37,6 +40,7 @@ func (c *Consumer) processMessage(data []byte) {
 
 	if msg.ServiceURL != "" {
 		c.findAndNotifyUsers(ctx, msg.ServiceURL, msg.Message)
+
 		return
 	}
 
@@ -44,7 +48,7 @@ func (c *Consumer) processMessage(data []byte) {
 }
 
 func (c *Consumer) findAndNotifyUsers(ctx context.Context, serviceURL, message string) {
-	log := logger.LoggerFromContext(ctx)
+	log := logger.FromContext(ctx)
 
 	log.Info("🔍 Looking for users with service",
 		zap.String("url", serviceURL),
@@ -53,6 +57,7 @@ func (c *Consumer) findAndNotifyUsers(ctx context.Context, serviceURL, message s
 
 	if c.handler == nil {
 		log.Error("❌ Handler is nil, cannot find users or send notifications")
+
 		return
 	}
 
@@ -62,6 +67,7 @@ func (c *Consumer) findAndNotifyUsers(ctx context.Context, serviceURL, message s
 			zap.String("service_url", serviceURL),
 			zap.Error(err),
 		)
+
 		return
 	}
 
@@ -71,6 +77,7 @@ func (c *Consumer) findAndNotifyUsers(ctx context.Context, serviceURL, message s
 		)
 
 		c.checkDatabaseForService(ctx, serviceURL, message)
+
 		return
 	}
 
@@ -93,9 +100,8 @@ func (c *Consumer) findAndNotifyUsers(ctx context.Context, serviceURL, message s
 	}
 }
 
-// Заглушка
-func (c *Consumer) checkDatabaseForService(ctx context.Context, serviceURL, message string) {
-	log := logger.LoggerFromContext(ctx)
+func (c *Consumer) checkDatabaseForService(ctx context.Context, serviceURL, _ string) {
+	log := logger.FromContext(ctx)
 
 	log.Debug("Checking database for service (if repository available)",
 		zap.String("service_url", serviceURL),
@@ -103,7 +109,7 @@ func (c *Consumer) checkDatabaseForService(ctx context.Context, serviceURL, mess
 }
 
 func (c *Consumer) searchAndNotifyUsers(ctx context.Context, rawMessage, parsedMessage string) {
-	log := logger.LoggerFromContext(ctx)
+	log := logger.FromContext(ctx)
 
 	log.Debug("Searching for URLs in raw message",
 		zap.String("raw_message_preview", truncateString(rawMessage, 100)),
@@ -112,9 +118,11 @@ func (c *Consumer) searchAndNotifyUsers(ctx context.Context, rawMessage, parsedM
 	words := strings.Fields(rawMessage)
 
 	urlsFound := 0
+
 	for _, word := range words {
 		if isURL(word) {
 			urlsFound++
+
 			log.Info("🔍 Found URL in message", zap.String("url", word))
 			c.findAndNotifyUsers(ctx, word, parsedMessage)
 		}
@@ -127,6 +135,7 @@ func (c *Consumer) searchAndNotifyUsers(ctx context.Context, rawMessage, parsedM
 
 func isURL(text string) bool {
 	text = strings.ToLower(text)
+
 	return strings.HasPrefix(text, "http://") ||
 		strings.HasPrefix(text, "https://")
 }
@@ -135,5 +144,6 @@ func truncateString(s string, maxLength int) string {
 	if len(s) <= maxLength {
 		return s
 	}
+
 	return s[:maxLength] + "..."
 }

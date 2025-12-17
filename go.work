@@ -6,4 +6,5 @@ use (
 	./monitoring-service
 	./project-service
 	./shared
+	./tg-bot-monitor
 )
