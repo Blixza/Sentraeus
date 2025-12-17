@@ -36,8 +36,25 @@ func setupTestDB(t *testing.T) (*pgxpool.Pool, context.Context, uuid.UUID, uuid.
 	_, err = pool.Exec(ctx, "INSERT INTO project.projects (id, name) VALUES ($1, $2)", pID, "Test Project")
 	require.NoError(t, err)
 
-	_, err = pool.Exec(ctx, "INSERT INTO services (id, project_id, name, url) VALUES ($1, $2, $3, $4)", 
-		sID, pID, "Test Service", "http://example.com")
+	query := `
+		INSERT INTO services (
+			id, project_id, name, url, method, expected_status, 
+			interval, retry_count, timeout, active, created_at
+		) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)`
+
+	_, err = pool.Exec(ctx, query,
+		sID,             // id
+		pID,             // project_id
+		"Test Service",  // name
+		"http://test.ru",// url
+		"GET",           // method (решает вашу ошибку)
+		200,             // expected_status
+		60,              // interval (seconds)
+		3,               // retry_count
+		10,              // timeout (seconds)
+		true,            // active
+		time.Now(),      // created_at
+	)
 	require.NoError(t, err)
 
 	return pool, ctx, sID, pID
