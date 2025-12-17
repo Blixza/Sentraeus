@@ -1,33 +1,41 @@
+// internal/app/app.go
 package app
 
 import (
 	"context"
 	"sync"
+	"time"
 
 	"tg-bot-monitor/internal/bot"
 	"tg-bot-monitor/internal/config"
 	"tg-bot-monitor/internal/kafka"
 	"tg-bot-monitor/internal/logger"
-	"tg-bot-monitor/internal/repository"
+	repository_redis "tg-bot-monitor/internal/repository/redis"
 
 	"go.uber.org/zap"
 )
 
 type Application struct {
-	config     *config.Config
-	bot        *bot.Bot
-	kafka      *kafka.Consumer
-	repository repository.Repository
-	wg         sync.WaitGroup
+	config    *config.Config
+	bot       *bot.Bot
+	kafka     *kafka.Consumer
+	redisRepo *repository_redis.RedisRepository
+	wg        sync.WaitGroup
 }
 
 func New(cfg *config.Config) (*Application, error) {
-	repo, err := repository.NewPostgresRepository(context.Background(), cfg.DatabaseURL)
+	// Redis репозиторий (TTL 30 дней)
+	redisRepo, err := repository_redis.NewRedisRepository(
+		context.Background(),
+		cfg.RedisConfig.RedisURL,
+		30*24*time.Hour, // 30 дней
+	)
 	if err != nil {
 		return nil, err
 	}
 
-	tgBot, err := bot.New(context.Background(), cfg.TelegramToken, repo)
+	// Создаем бота только с Redis
+	tgBot, err := bot.New(context.Background(), cfg.TelegramToken, redisRepo)
 	if err != nil {
 		return nil, err
 	}
@@ -35,10 +43,10 @@ func New(cfg *config.Config) (*Application, error) {
 	kafkaConsumer := kafka.NewConsumer(*cfg, cfg.KafkaConfig.Brokers, cfg.KafkaConfig.Topic, tgBot)
 
 	return &Application{
-		config:     cfg,
-		bot:        tgBot,
-		kafka:      kafkaConsumer,
-		repository: repo,
+		config:    cfg,
+		bot:       tgBot,
+		kafka:     kafkaConsumer,
+		redisRepo: redisRepo,
 	}, nil
 }
 
@@ -80,8 +88,8 @@ func (a *Application) Stop(ctx context.Context) error {
 		log.Error("Error stopping Telegram bot:", zap.Error(err))
 	}
 
-	if err := a.repository.Close(); err != nil {
-		log.Error("Error closing repository:", zap.Error(err))
+	if err := a.redisRepo.Close(); err != nil {
+		log.Error("Error closing Redis repository:", zap.Error(err))
 	}
 
 	a.wg.Wait()

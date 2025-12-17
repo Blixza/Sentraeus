@@ -12,11 +12,17 @@ type Config struct {
 	TelegramToken string `env:"TELEGRAM_TOKEN"`
 	DatabaseURL   string `env:"DATABASE_URL"`
 	KafkaConfig   KafkaConfig
+	RedisConfig   RedisConfig
 }
 
 type KafkaConfig struct {
 	Brokers []string `env:"KAFKA_BROKERS"`
 	Topic   string   `env:"KAFKA_TOPIC"`
+}
+
+type RedisConfig struct {
+	RedisURL     string `env:"REDIS_URL,required"`
+	RedisTimeout int    `env:"REDIS_TIMEOUT" envDefault:"5"`
 }
 
 func New() (*Config, error) {

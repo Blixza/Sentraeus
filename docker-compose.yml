@@ -134,6 +134,19 @@ services:
       postgres:
         condition: service_healthy
     command: [ "-command", "up", "-source", "file:///app/monitoring-service/migrations" ]
+  tg-bot-monitor:
+    build:
+      context: ./tg-bot-monitor
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    env_file:
+      - ./tg-bot-monitor/config/.env
+    depends_on:
+      - redis
+      - kafka
+      - projectservice
+    volumes:
+      - ./tg-bot-monitor/config:/app/config
   gateway:
     build:
       context: .
@@ -151,6 +164,7 @@ services:
       - authservice
       - projectservice
       - monitoringservice
+      - gateway
 
 volumes:
   redis_data:
