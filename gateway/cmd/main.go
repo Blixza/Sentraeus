@@ -5,7 +5,6 @@ import (
 	"io"
 	"maps"
 	"net/http"
-	"slices"
 	"time"
 )
 
@@ -30,34 +29,6 @@ func NewGateway() *Gateway {
 		//nolint:exhaustruct
 		client: &http.Client{},
 	}
-}
-
-func CORSMiddleware(next http.Handler) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		origin := r.Header.Get("Origin")
-
-		allowedOrigins := []string{
-			"http://localhost:3000",
-			"http://localhost:8080",
-		}
-
-		if slices.Contains(allowedOrigins, origin) {
-			w.Header().Set("Access-Control-Allow-Origin", origin)
-		}
-
-		w.Header().Set("Access-Control-Allow-Credentials", "true")
-		w.Header().Set("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS, PATCH")
-		w.Header().Set("Access-Control-Allow-Headers", "Content-Type, Authorization, X-Requested-With, Cookie")
-		w.Header().Set("Access-Control-Expose-Headers", "Set-Cookie")
-
-		if r.Method == http.MethodOptions {
-			w.WriteHeader(http.StatusOK)
-
-			return
-		}
-
-		next.ServeHTTP(w, r)
-	})
 }
 
 func (g Gateway) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -112,9 +83,13 @@ func main() {
 
 	gateway := NewGateway()
 
+	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
+		_, _ = w.Write([]byte("Hello, world!"))
+	})
+
 	mux.Handle("/{service}/", gateway)
 
-	handler := CORSMiddleware(mux)
+	handler := mux
 
 	//nolint:exhaustruct
 	srv := http.Server{
