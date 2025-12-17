@@ -15,24 +15,32 @@ import (
 )
 
 func setupTestDB(t *testing.T) (*pgxpool.Pool, context.Context, uuid.UUID, uuid.UUID) {
-  t.Helper()
-  var cfg config.DatabaseConfig
+	t.Helper()
+	var cfg config.DatabaseConfig
 
-  err := config.LoadConfig("", &cfg)
-  require.NoError(t, err)
+	err := config.LoadConfig("", &cfg)
+	require.NoError(t, err)
 
-  dsn := db.GetDSN(cfg)
-  ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-  defer cancel()
+	dsn := db.GetDSN(cfg)
+	ctx := context.Background()
+	connCtx, cancel := context.WithTimeout(ctx, 10*time.Second)
+	defer cancel()
 
-  pool, err := pgxpool.New(ctx, dsn)
-  require.NoError(t, err)
-  require.NoError(t, pool.Ping(ctx))
+	pool, err := pgxpool.New(connCtx, dsn)
+	require.NoError(t, err)
+	require.NoError(t, pool.Ping(connCtx))
 
-  sID := uuid.New()
-  pID := uuid.New()
+	sID := uuid.New()
+	pID := uuid.New()
 
-  return pool, context.Background(), sID, pID
+	_, err = pool.Exec(ctx, "INSERT INTO projects (id, name) VALUES ($1, $2)", pID, "Test Project")
+	require.NoError(t, err)
+
+	_, err = pool.Exec(ctx, "INSERT INTO services (id, project_id, name, url) VALUES ($1, $2, $3, $4)", 
+		sID, pID, "Test Service", "http://example.com")
+	require.NoError(t, err)
+
+	return pool, ctx, sID, pID
 }
 
 func teardownTestDB(pool *pgxpool.Pool, ctx context.Context, sID, pID uuid.UUID) {

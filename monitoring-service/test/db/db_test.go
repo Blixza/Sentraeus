@@ -52,7 +52,10 @@ func TestNewPostgresPool_Successfull_Connection(t *testing.T) {
 		}
 
 		if password == "" {
-			password = "5432"
+			password = os.Getenv("POSTGRES_PASSWORD") 
+			if password == "" {
+				password = "password" 
+			}
 		}
 
 		if dbname == "" {
