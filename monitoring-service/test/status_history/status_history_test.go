@@ -13,20 +13,6 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-func getConfig() *config.MonitoringServiceConfig {
-	var cfg config.MonitoringServiceConfig
-	_ = config.LoadConfig("../../config/.local.env", &cfg)
-	return &cfg
-}
-
-func makeDsn() string  {
-	dsn := fmt.Sprintf("host=%s port=%s user=%s password=%s dbname=%s sslmode=disable search_path=%s",
-		os.Getenv("POSTGRES_HOST"), os.Getenv("POSTGRES_PORT"), os.Getenv("POSTGRES_USER"), os.Getenv("POSTGRES_PASSWORD"), os.Getenv("POSTGRES_DB"), "monitoring",
-	)
-
-	return dsn
-}
-
 func setupTestDB(t *testing.T) (*pgxpool.Pool, context.Context, uuid.UUID, uuid.UUID) {
 	ctx := context.Background()
 	var cfg config.MonitoringServiceConfig
