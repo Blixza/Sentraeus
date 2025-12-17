@@ -1,3 +1,4 @@
+// Package kafka provides Kafka functionality
 package kafka
 
 import (
@@ -11,6 +12,7 @@ import (
 	"go.uber.org/zap"
 )
 
+// Consumer is a Kafka consumer
 type Consumer struct {
 	consumer sarama.Consumer
 	handler  MessageHandler
@@ -18,6 +20,7 @@ type Consumer struct {
 	stopChan chan struct{}
 }
 
+// NewConsumer returns a new Kafka consumer
 func NewConsumer(cfg config.Config, brokers []string, topic string, handler MessageHandler) *Consumer {
 	return &Consumer{
 		handler: handler,
@@ -30,8 +33,9 @@ func NewConsumer(cfg config.Config, brokers []string, topic string, handler Mess
 	}
 }
 
+// Start starts the Kafka consumer
 func (c *Consumer) Start(ctx context.Context) error {
-	log := logger.LoggerFromContext(ctx)
+	log := logger.FromContext(ctx)
 
 	kafkaConfig := sarama.NewConfig()
 	kafkaConfig.Consumer.Return.Errors = true
@@ -58,6 +62,7 @@ func (c *Consumer) Start(ctx context.Context) error {
 	return nil
 }
 
+// Stop stops the Kafka consumer
 func (c *Consumer) Stop() error {
 	close(c.stopChan)
 
@@ -72,7 +77,7 @@ func (c *Consumer) Stop() error {
 }
 
 func (c *Consumer) consumeMessages(ctx context.Context, partitionConsumer sarama.PartitionConsumer) {
-	log := logger.LoggerFromContext(ctx)
+	log := logger.FromContext(ctx)
 
 	defer partitionConsumer.Close()
 
@@ -84,9 +89,11 @@ func (c *Consumer) consumeMessages(ctx context.Context, partitionConsumer sarama
 			log.Error("Kafka consumer error", zap.Error(err))
 		case <-ctx.Done():
 			log.Info("Kafka consumer stopped by context")
+
 			return
 		case <-c.stopChan:
 			log.Info("Kafka consumer stopped")
+
 			return
 		}
 	}

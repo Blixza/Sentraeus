@@ -1,3 +1,4 @@
+// Package config provides the configuration for the application.
 package config
 
 import (
@@ -31,16 +32,20 @@ type RedisConfig struct {
 // New returns a new Config.
 func New() (*Config, error) {
 	cfgPath := os.Getenv("CONFIG_PATH")
+	//nolint:exhaustruct
 	cfg := &Config{}
 
 	if cfgPath != "" {
-		if err := cleanenv.ReadConfig(cfgPath, cfg); err != nil {
+		err := cleanenv.ReadConfig(cfgPath, cfg)
+		if err != nil {
 			return nil, fmt.Errorf("failed to parse config file: %w", err)
 		}
+
 		return cfg, nil
 	}
 
-	if err := cleanenv.ReadEnv(cfg); err != nil {
+	err := cleanenv.ReadEnv(cfg)
+	if err != nil {
 		return nil, fmt.Errorf("failed to parse env config: %w", err)
 	}
 

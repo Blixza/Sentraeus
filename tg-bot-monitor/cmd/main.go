@@ -1,3 +1,4 @@
+// Package main is the entry point for the application.
 package main
 
 import (
@@ -30,7 +31,8 @@ func main() {
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 
-	if err := application.Start(ctx); err != nil {
+	err = application.Start(ctx)
+	if err != nil {
 		log.Fatal("Failed to start application:", zap.Error(err))
 	}
 
@@ -40,7 +42,8 @@ func main() {
 	<-sigChan
 	log.Info("Shutdown signal received")
 
-	if err := application.Stop(ctx); err != nil {
+	err = application.Stop(ctx)
+	if err != nil {
 		log.Error("Error during shutdown:", zap.Error(err))
 	}
 

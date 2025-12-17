@@ -1,7 +1,9 @@
+// Package bot provides Telegram bot functionality
 package bot
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"strings"
 	"sync"
@@ -31,11 +33,12 @@ type HandlerFunc func(ctx context.Context, chatID int64, args ...string) string
 
 // New creates a new Telegram bot.
 func New(ctx context.Context, token string, redisRepo *repository_redis.RedisRepository) (*Bot, error) {
-	log := logger.LoggerFromContext(ctx)
+	log := logger.FromContext(ctx)
 
 	api, err := tgbotapi.NewBotAPI(token)
 	if err != nil {
 		log.Info("token", zap.String("token", token))
+
 		return nil, fmt.Errorf("failed to create Telegram bot: %w", err)
 	}
 
@@ -51,6 +54,7 @@ func New(ctx context.Context, token string, redisRepo *repository_redis.RedisRep
 	bot.registerHandlers()
 
 	log.Info("bot authorized", zap.String("username", bot.api.Self.UserName))
+
 	return bot, nil
 }
 
@@ -69,7 +73,7 @@ func (b *Bot) FindUsersByService(ctx context.Context, serviceURL string) ([]int6
 // GetChatIDByToken returns the chat ID associated with a specific token.
 func (b *Bot) GetChatIDByToken(ctx context.Context, token string) (int64, error) {
 	if b.redisRepo == nil {
-		return 0, fmt.Errorf("redis repository is not initialized")
+		return 0, errors.New("redis repository is not initialized")
 	}
 
 	id, err := b.redisRepo.GetChatIDByToken(ctx, token)
@@ -83,7 +87,7 @@ func (b *Bot) GetChatIDByToken(ctx context.Context, token string) (int64, error)
 // SaveUserToken saves the chat ID associated with a specific token.
 func (b *Bot) SaveUserToken(ctx context.Context, chatID int64, token string) error {
 	if b.redisRepo == nil {
-		return fmt.Errorf("redis repository is not initialized")
+		return errors.New("redis repository is not initialized")
 	}
 
 	err := b.redisRepo.SaveTokenMapping(ctx, token, chatID)
@@ -117,7 +121,7 @@ func (b *Bot) registerHandlers() {
 
 // Start starts the Telegram bot.
 func (b *Bot) Start(ctx context.Context) error {
-	log := logger.LoggerFromContext(ctx)
+	log := logger.FromContext(ctx)
 
 	log.Info("starting Telegram bot...")
 
@@ -134,12 +138,14 @@ func (b *Bot) Start(ctx context.Context) error {
 			b.handleUpdate(ctx, update)
 		case <-ctx.Done():
 			err := ctx.Err()
-			if err == context.Canceled {
-				log.Info("Telegram bot stopped by context")
-				return fmt.Errorf("Telegram bot stopped by context: %w", err)
+			if errors.Is(err, context.Canceled) {
+				log.Info("telegram bot stopped by context")
+
+				return fmt.Errorf("telegram bot stopped by context: %w", err)
 			} else {
-				log.Error("Telegram bot stopped", zap.Error(err))
-				return fmt.Errorf("Telegram bot stopped: %w", err)
+				log.Error("telegram bot stopped", zap.Error(err))
+
+				return fmt.Errorf("telegram bot stopped: %w", err)
 			}
 		case <-b.stopChan:
 			return nil
@@ -149,10 +155,11 @@ func (b *Bot) Start(ctx context.Context) error {
 
 // Stop stops the Telegram bot.
 func (b *Bot) Stop(ctx context.Context) error {
-	log := logger.LoggerFromContext(ctx)
+	log := logger.FromContext(ctx)
 
 	log.Info("stopping Telegram bot...")
 	close(b.stopChan)
+
 	return nil
 }
 
@@ -162,7 +169,7 @@ func (b *Bot) handleUpdate(ctx context.Context, update tgbotapi.Update) {
 	}
 
 	chatID := update.Message.Chat.ID
-	log := logger.LoggerFromContext(ctx)
+	log := logger.FromContext(ctx)
 
 	log.Debug("received update",
 		zap.Int64("chat_id", chatID),
@@ -178,6 +185,7 @@ func (b *Bot) handleUpdate(ctx context.Context, update tgbotapi.Update) {
 		)
 
 		b.handleCommand(ctx, chatID, command)
+
 		return
 	}
 
@@ -187,7 +195,7 @@ func (b *Bot) handleUpdate(ctx context.Context, update tgbotapi.Update) {
 }
 
 func (b *Bot) handleCommand(ctx context.Context, chatID int64, command string) {
-	log := logger.LoggerFromContext(ctx)
+	log := logger.FromContext(ctx)
 
 	command = strings.ToLower(command)
 
@@ -203,6 +211,7 @@ func (b *Bot) handleCommand(ctx context.Context, chatID int64, command string) {
 			zap.Int64("chat_id", chatID),
 		)
 		b.sendMessage(ctx, chatID, "Неизвестная команда. Используйте /help для списка команд.")
+
 		return
 	}
 
@@ -221,7 +230,7 @@ func (b *Bot) handleCommand(ctx context.Context, chatID int64, command string) {
 }
 
 func (b *Bot) sendMessage(ctx context.Context, chatID int64, text string) {
-	log := logger.LoggerFromContext(ctx)
+	log := logger.FromContext(ctx)
 
 	msg := tgbotapi.NewMessage(chatID, text)
 	msg.ParseMode = "Markdown"
@@ -271,6 +280,7 @@ func (b *Bot) GetUserServices(chatID int64) []string {
 
 	if services, exists := b.userCaches[chatID]; exists && len(services) > 0 {
 		b.mu.RUnlock()
+
 		return services
 	}
 
@@ -284,6 +294,7 @@ func (b *Bot) GetUserServices(chatID int64) []string {
 			b.mu.Lock()
 			b.userCaches[chatID] = services
 			b.mu.Unlock()
+
 			return services
 		}
 	}
@@ -292,6 +303,7 @@ func (b *Bot) GetUserServices(chatID int64) []string {
 	return []string{}
 }
 
+// UpdateUserCache updates the cache for a specific user.
 func (b *Bot) UpdateUserCache(chatID int64, services []Service) {
 	b.mu.Lock()
 	defer b.mu.Unlock()
@@ -306,8 +318,10 @@ func (b *Bot) UpdateUserCache(chatID int64, services []Service) {
 	// Также сохраняем в Redis
 	if b.redisRepo != nil {
 		ctx := context.Background()
-		if err := b.redisRepo.SaveUserServices(ctx, chatID, serviceURLs); err != nil {
-			log := logger.LoggerFromContext(ctx)
+
+		err := b.redisRepo.SaveUserServices(ctx, chatID, serviceURLs)
+		if err != nil {
+			log := logger.FromContext(ctx)
 			log.Warn("failed to save user services to Redis",
 				zap.Int64("chat_id", chatID),
 				zap.Error(err),
@@ -316,17 +330,19 @@ func (b *Bot) UpdateUserCache(chatID int64, services []Service) {
 	}
 }
 
+// ClearUserCache clears the cache for a specific user.
 func (b *Bot) ClearUserCache(chatID int64) {
 	b.mu.Lock()
 	defer b.mu.Unlock()
 
 	delete(b.userCaches, chatID)
 
-	// Также удаляем из Redis
 	if b.redisRepo != nil {
 		ctx := context.Background()
-		if err := b.redisRepo.DeleteUserServices(ctx, chatID); err != nil {
-			log := logger.LoggerFromContext(ctx)
+
+		err := b.redisRepo.DeleteUserServices(ctx, chatID)
+		if err != nil {
+			log := logger.FromContext(ctx)
 			log.Warn("failed to delete user services from Redis",
 				zap.Int64("chat_id", chatID),
 				zap.Error(err),
@@ -335,6 +351,7 @@ func (b *Bot) ClearUserCache(chatID int64) {
 	}
 }
 
+// NotifyByToken sends a notification to a user based on their token.
 func (b *Bot) NotifyByToken(ctx context.Context, token, serviceURL, message string) error {
 	chatID, err := b.GetChatIDByToken(ctx, token)
 	if err != nil {
@@ -342,5 +359,6 @@ func (b *Bot) NotifyByToken(ctx context.Context, token, serviceURL, message stri
 	}
 
 	b.NotifyUser(ctx, chatID, serviceURL, message)
+
 	return nil
 }

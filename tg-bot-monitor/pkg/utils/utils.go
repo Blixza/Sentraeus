@@ -4,23 +4,24 @@ import (
 	"strings"
 )
 
-// TruncateString truncates the given string to the specified maximum length
+// TruncateString truncates the given string to the specified maximum length.
 func TruncateString(s string, maxLength int) string {
 	if len(s) <= maxLength {
 		return s
 	}
+
 	return s[:maxLength] + "..."
 }
 
-// ContainsURL returns true if the given text contains a URL
+// ContainsURL returns true if the given text contains a URL.
 func ContainsURL(text string) bool {
 	return strings.Contains(text, "http://") || strings.Contains(text, "https://")
 }
 
-// ExtractURLs returns a slice of URLs found in the given text
+// ExtractURLs returns a slice of URLs found in the given text.
 func ExtractURLs(text string) []string {
 	var urls []string
-	
+
 	words := strings.FieldsSeq(text)
 
 	for word := range words {

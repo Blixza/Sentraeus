@@ -5,7 +5,7 @@ type MessageType string
 
 const (
 	// MessageTypeText represents a text message.
-	MessageTypeText  MessageType = "text"
+	MessageTypeText MessageType = "text"
 	// MessageTypeToken represents a token message.
 	MessageTypeToken MessageType = "token"
 )
@@ -14,6 +14,6 @@ const (
 type UserContext struct {
 	ChatID    int64
 	State     string
-	Data      map[string]interface{}
+	Data      map[string]any
 	CreatedAt int64
 }
