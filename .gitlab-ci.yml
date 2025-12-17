@@ -84,7 +84,7 @@ test-all:
 build:
   image: golang:alpine
   script:
-    - go build -o bin/auth-service ./auth-service/cmd/app/main.go
+    - go build -o bin/auth-service ./auth-service/cmd/auth-service/main.go
     - go build -o bin/project-service ./project-service/cmd/app/main.go
     - go build -o bin/monitoring-service ./monitoring-service/cmd/app/main.go
     - go build -o bin/gateway ./gateway/cmd/main.go
