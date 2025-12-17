@@ -33,7 +33,7 @@ func setupTestDB(t *testing.T) (*pgxpool.Pool, context.Context, uuid.UUID, uuid.
 	sID := uuid.New()
 	pID := uuid.New()
 
-	_, err = pool.Exec(ctx, "INSERT INTO projects (id, name) VALUES ($1, $2)", pID, "Test Project")
+	_, err = pool.Exec(ctx, "INSERT INTO project.projects (id, name) VALUES ($1, $2)", pID, "Test Project")
 	require.NoError(t, err)
 
 	_, err = pool.Exec(ctx, "INSERT INTO services (id, project_id, name, url) VALUES ($1, $2, $3, $4)", 
