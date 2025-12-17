@@ -7,7 +7,7 @@ import (
 	"monitoring_service/internal/domain/service"
 	"monitoring_service/internal/dto"
 	serviceManager "monitoring_service/internal/service"
-	"monitoring_service/test/mocks"
+	mock_service "monitoring_service/test/mocks/service"
 
 	"github.com/google/uuid"
 	"go.uber.org/mock/gomock"
@@ -18,7 +18,7 @@ func TestCreateService(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
 
-	mockRepo := mocks.NewMockRepository(ctrl)
+	mockRepo := mock_service.NewMockRepository(ctrl)
 	logger := zap.NewNop()
 
 	svcManager := serviceManager.NewServiceManager(mockRepo, logger)
@@ -28,10 +28,10 @@ func TestCreateService(t *testing.T) {
 	mockRepo.EXPECT().Create(gomock.Any(), gomock.AssignableToTypeOf(&service.Service{})).Return(nil)
 
 	req := &dto.CreateServiceRequest{
-		ProjectID:      projectId,
-		Name:           "test service 1",
-		URL:            "https://http.codes/200",
-		Method:         "GET",
+		ProjectID: projectId,
+		Name: "test service 1",
+		URL: "https://http.codes/200",
+		Method: "GET",
 		ExpectedStatus: 200,
 	}
 
@@ -46,7 +46,7 @@ func TestGetByIDService(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
 
-	mockRepo := mocks.NewMockRepository(ctrl)
+	mockRepo := mock_service.NewMockRepository(ctrl)
 	logger := zap.NewNop()
 
 	svcManager := serviceManager.NewServiceManager(mockRepo, logger)
@@ -54,14 +54,14 @@ func TestGetByIDService(t *testing.T) {
 	projectId := uuid.MustParse("f6052d47-9ed4-4fe5-bd31-de8f3f9e118e")
 
 	expectedSvc := &service.Service{
-		ID:             projectId,
-		ProjectID:      uuid.New(),
-		Name:           "HTTP 200",
-		URL:            "https://http.codes/200",
-		Method:         "GET",
+        ID:        projectId,
+        ProjectID: uuid.New(),
+        Name:      "HTTP 200",
+		URL: "https://http.codes/200",
+		Method: "GET",
 		ExpectedStatus: 200,
-	}
-
+    }
+	
 	mockRepo.EXPECT().GetByID(gomock.Any(), projectId).Return(expectedSvc, nil)
 
 	res, err := svcManager.GetByID(context.Background(), projectId)
@@ -76,7 +76,7 @@ func TestGetByIDService(t *testing.T) {
 }
 
 func TestUpdateService(t *testing.T) {
-	// TODO
+    // TODO
 	// я не смог пофиксить пропущенный вызов
 }
 
@@ -84,7 +84,7 @@ func TestDeleteService(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
 
-	mockRepo := mocks.NewMockRepository(ctrl)
+	mockRepo := mock_service.NewMockRepository(ctrl)
 	logger := zap.NewNop()
 
 	svcManager := serviceManager.NewServiceManager(mockRepo, logger)
@@ -103,14 +103,14 @@ func TestListActiveService(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
 
-	mockRepo := mocks.NewMockRepository(ctrl)
+	mockRepo := mock_service.NewMockRepository(ctrl)
 	logger := zap.NewNop()
 
 	svcManager := serviceManager.NewServiceManager(mockRepo, logger)
 
 	expectedList := []*service.Service{
 		{Name: "Service 1"},
-		{Name: "Service 2"},
+        {Name: "Service 2"},
 	}
 
 	mockRepo.EXPECT().ListActive(gomock.Any()).Return(expectedList, nil)
@@ -125,21 +125,21 @@ func TestExistsByProjectAndNameService(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
 
-	mockRepo := mocks.NewMockRepository(ctrl)
+	mockRepo := mock_service.NewMockRepository(ctrl)
 	logger := zap.NewNop()
 
 	svcManager := serviceManager.NewServiceManager(mockRepo, logger)
-
+	
 	projectId := uuid.New()
 	name := "test service 1"
 
 	mockRepo.EXPECT().Create(gomock.Any(), gomock.AssignableToTypeOf(&service.Service{})).Return(nil)
 
 	req := &dto.CreateServiceRequest{
-		ProjectID:      projectId,
-		Name:           name,
-		URL:            "https://http.codes/200",
-		Method:         "GET",
+		ProjectID: projectId,
+		Name: name,
+		URL: "https://http.codes/200",
+		Method: "GET",
 		ExpectedStatus: 200,
 	}
 
@@ -154,5 +154,5 @@ func TestExistsByProjectAndNameService(t *testing.T) {
 	_, err = svcManager.ExistsByProjectAndName(context.Background(), projectId, name)
 	if err != nil {
 		t.Errorf("expected no errorm got %v", err)
-	}
+	} 
 }

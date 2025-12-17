@@ -5,12 +5,13 @@ import (
 	"monitoring_service/internal/domain/service"
 	statushistory "monitoring_service/internal/domain/status_history"
 	servicechecker "monitoring_service/internal/service_checker"
-	"monitoring_service/test/mocks"
 	mock_broker "monitoring_service/test/mocks/broker"
 	mock_statushistory "monitoring_service/test/mocks/status_history"
 	"net/http"
 	"net/http/httptest"
 	"testing"
+
+	mock_service "monitoring_service/test/mocks/service"
 
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/assert"
@@ -27,7 +28,7 @@ func TestServiceChecker_RecoveryTriggersKafka(t *testing.T) {
 	}))
 	defer mockServer.Close()
 
-	mockServiceRepo := mocks.NewMockRepository(ctrl)
+	mockServiceRepo := mock_service.NewMockRepository(ctrl)
 	mockHistoryRepo := mock_statushistory.NewMockRepository(ctrl)
 	mockProducer := mock_broker.NewMockProducer(ctrl)
 	nopLogger := zap.NewNop()
