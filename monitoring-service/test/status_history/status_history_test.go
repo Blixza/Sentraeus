@@ -2,40 +2,37 @@ package servicehistory_test
 
 import (
 	"context"
-	"fmt"
 	"monitoring_service/internal/config"
+	"monitoring_service/internal/db"
 	"monitoring_service/internal/db/postgres"
 	statushistory "monitoring_service/internal/domain/status_history"
-	"os"
 	"testing"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/stretchr/testify/require"
 )
 
 func setupTestDB(t *testing.T) (*pgxpool.Pool, context.Context, uuid.UUID, uuid.UUID) {
-	ctx := context.Background()
-	var cfg config.MonitoringServiceConfig
-	_ = config.LoadConfig("../../config/.local.env", &cfg)
+  t.Helper()
+  var cfg config.DatabaseConfig
 
-	dbHost := os.Getenv("POSTGRES_HOST")
-	if dbHost == "" || dbHost == "postgres" { dbHost = "localhost" }
-	
-	dsn := fmt.Sprintf("host=%s port=5432 user=postgres password=2497 dbname=sentraeus sslmode=disable search_path=monitoring", dbHost)
-	pool, err := pgxpool.New(ctx, dsn)
-	if err != nil {
-		t.Fatalf("Failed to connect: %v", err)
-	}
+  err := config.LoadConfig("", &cfg)
+  require.NoError(t, err)
 
-	serviceID := uuid.New()
-	projectID := uuid.New()
+  dsn := db.GetDSN(cfg)
+  ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+  defer cancel()
 
-	_, _ = pool.Exec(ctx, "INSERT INTO projects (id, name) VALUES ($1, $2)", projectID, "Test Project")
-	_, _ = pool.Exec(ctx, 
-		"INSERT INTO services (id, project_id, name, url, method, expected_status, interval, retry_count, timeout) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)",
-		serviceID, projectID, "Test Service", "http://localhost", "GET", 200, 60, 1, 10)
+  pool, err := pgxpool.New(ctx, dsn)
+  require.NoError(t, err)
+  require.NoError(t, pool.Ping(ctx))
 
-	return pool, ctx, serviceID, projectID
+  sID := uuid.New()
+  pID := uuid.New()
+
+  return pool, context.Background(), sID, pID
 }
 
 func teardownTestDB(pool *pgxpool.Pool, ctx context.Context, sID, pID uuid.UUID) {
