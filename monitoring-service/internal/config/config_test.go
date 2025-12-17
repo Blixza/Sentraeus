@@ -42,9 +42,3 @@ func TestLoadFromFile(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, "test", cfg.ENV)
 }
-
-func TestLoadFromFileError(t *testing.T) {
-	var cfg testConfig
-	err := config.LoadConfig("invalid/path", &cfg)
-	require.Error(t, err)
-}

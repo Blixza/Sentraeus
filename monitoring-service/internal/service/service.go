@@ -34,7 +34,6 @@ func NewServiceManager(repo service.Repository, log *zap.Logger) *serviceManager
 
 func (s *serviceManager) Create(ctx context.Context, req *dto.CreateServiceRequest) (*service.Service, error) {
 	svc := &service.Service{
-		ID:             uuid.New(),
 		ProjectID:      req.ProjectID,
 		Name:           req.Name,
 		URL:            req.URL,

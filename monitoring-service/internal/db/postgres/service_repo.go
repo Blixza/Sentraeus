@@ -28,9 +28,10 @@ func (r *ServiceRepo) Create(ctx context.Context, s *service.Service) error {
 		INSERT INTO services
 		(project_id, name, url, method, expected_status, interval, retry_count, timeout, active)
 		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+		RETURNING id
 	`
 
-	_, err := r.db.Exec(
+	row := r.db.QueryRow(
 		ctx,
 		query,
 		s.ProjectID,
@@ -43,8 +44,10 @@ func (r *ServiceRepo) Create(ctx context.Context, s *service.Service) error {
 		s.Timeout,
 		s.Active,
 	)
+
+	err := row.Scan(&s.ID)
 	if err != nil {
-		return fmt.Errorf("failed to exec ServiceRepo.Create: %w", err)
+		return fmt.Errorf("failed to scan ServiceRepo.Create: %w", err)
 	}
 
 	return nil
