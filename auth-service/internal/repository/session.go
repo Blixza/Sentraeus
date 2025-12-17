@@ -10,7 +10,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
-	"gitlab.crja72.ru/11-go/sentraeus/internal/model"
+	"gitlab.crja72.ru/11-go/sentraeus/auth-service/internal/model"
 )
 
 var (

@@ -1,6 +1,6 @@
-DROP TABLE IF EXISTS service_status_history CASCADE;
-DROP TABLE IF EXISTS services CASCADE;
-DROP TABLE IF EXISTS sessions CASCADE;
-DROP TABLE IF EXISTS users CASCADE;
-DROP TYPE IF EXISTS service_status CASCADE;
-DROP EXTENSION IF EXISTS citext CASCADE;
+DROP TABLE IF EXISTS monitoring.service_status_history;
+DROP TABLE IF EXISTS monitoring.services;
+
+DROP TYPE IF EXISTS monitoring.service_status;
+
+DROP SCHEMA IF EXISTS monitoring;

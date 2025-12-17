@@ -9,7 +9,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
-	"gitlab.crja72.ru/11-go/sentraeus/internal/model"
+	"gitlab.crja72.ru/11-go/sentraeus/auth-service/internal/model"
 )
 
 // CreateUserPayload represents the data required to create a new user.

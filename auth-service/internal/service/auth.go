@@ -39,6 +39,7 @@ type AuthService interface {
 	LoginUser(ctx context.Context, user LoginUserPayload) (string, error)
 
 	CreateJWTToken(ctx context.Context, userID uuid.UUID) (string, error)
+	GetBotToken(ctx context.Context, userID uuid.UUID) (string, error)
 }
 
 // AuthServiceImpl is the implementation of AuthService.
@@ -63,7 +64,7 @@ func NewAuthService(userService UserService, sessionService SessionService, priv
 }
 
 // RegisterUser registers a new user and creates a session for them.
-func (s AuthServiceImpl) RegisterUser(ctx context.Context, user RegisterUserPayload) (string, error) {
+func (s *AuthServiceImpl) RegisterUser(ctx context.Context, user RegisterUserPayload) (string, error) {
 	hashedPassword, err := bcrypt.GenerateFromPassword([]byte(user.Password), bcrypt.DefaultCost)
 	if err != nil {
 		return "", fmt.Errorf("failed to hash password AuthServiceImpl.RegisterUser: %w", err)
@@ -86,7 +87,7 @@ func (s AuthServiceImpl) RegisterUser(ctx context.Context, user RegisterUserPayl
 }
 
 // LoginUser authenticates a user and creates a new session.
-func (s AuthServiceImpl) LoginUser(ctx context.Context, user LoginUserPayload) (string, error) {
+func (s *AuthServiceImpl) LoginUser(ctx context.Context, user LoginUserPayload) (string, error) {
 	foundUser, err := s.userService.FindUserByEmail(ctx, user.Email)
 	if err != nil {
 		return "", fmt.Errorf("failed to find user AuthServiceImpl.LoginUser: %w", err)
@@ -110,7 +111,7 @@ func (s AuthServiceImpl) LoginUser(ctx context.Context, user LoginUserPayload) (
 }
 
 // CreateJWTToken creates a JWT token for the given user ID.
-func (s AuthServiceImpl) CreateJWTToken(ctx context.Context, userID uuid.UUID) (string, error) {
+func (s *AuthServiceImpl) CreateJWTToken(ctx context.Context, userID uuid.UUID) (string, error) {
 	user, err := s.userService.FindUserByID(ctx, userID)
 	if err != nil {
 		return "", fmt.Errorf("failed to find user AuthServiceImpl.CreateJWTToken: %w", err)
@@ -127,6 +128,30 @@ func (s AuthServiceImpl) CreateJWTToken(ctx context.Context, userID uuid.UUID) (
 	tokenString, err := token.SignedString(s.privateKey)
 	if err != nil {
 		return "", fmt.Errorf("failed to create JWT token AuthServiceImpl.CreateJWTToken: %w", err)
+	}
+
+	return tokenString, nil
+}
+
+func (s *AuthServiceImpl) GetBotToken(ctx context.Context, userID uuid.UUID) (string, error) {
+	user, err := s.userService.FindUserByID(ctx, userID)
+	if err != nil {
+		return "", fmt.Errorf("failed to find user AuthServiceImpl.GetBotToken: %w", err)
+	}
+
+	token := jwt.NewWithClaims(jwt.SigningMethodRS256, jwt.MapClaims{
+		"user_id": user.ID,
+		"iss":     "sentraeus",
+		"sub":     "bot",
+		"aud":     "bot",
+		"iat":     time.Now().Unix(),
+		"jti":     uuid.New().String(),
+		"typ":     "api",
+	})
+
+	tokenString, err := token.SignedString(s.privateKey)
+	if err != nil {
+		return "", fmt.Errorf("failed to create JWT token AuthServiceImpl.GetBotToken: %w", err)
 	}
 
 	return tokenString, nil

@@ -5,7 +5,7 @@ import (
 	"net/http"
 
 	"gitlab.crja72.ru/11-go/sentraeus/shared/httputil"
-	"go.uber.org/zap"
+	"gitlab.crja72.ru/11-go/sentraeus/shared/response"
 )
 
 // HandlerFunc defines a function type that handles HTTP requests and returns an error.
@@ -15,19 +15,25 @@ type HandlerFunc func(w http.ResponseWriter, r *http.Request) error
 func HandleError(next HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		err := next(w, r)
+		if err == nil {
+			return
+		}
 
 		var httpErr *HTTPError
 
 		ok := errors.As(err, &httpErr)
 
 		if !ok {
+			w.WriteHeader(http.StatusInternalServerError)
+			_ = httputil.WriteJSON(w, response.Response{
+				Success: false,
+				Status:  http.StatusInternalServerError,
+				Message: "Internal server error",
+			})
 			return
 		}
 
-		if err != nil {
-			zap.Error(err)
-			w.WriteHeader(httpErr.Status)
-			_ = httputil.WriteJSON(w, err)
-		}
+		w.WriteHeader(httpErr.Status)
+		_ = httputil.WriteJSON(w, err)
 	}
 }

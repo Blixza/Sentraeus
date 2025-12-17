@@ -6,8 +6,8 @@ import (
 	"net/http"
 
 	"github.com/go-playground/validator/v10"
-	"gitlab.crja72.ru/11-go/sentraeus/internal/validate"
 	"gitlab.crja72.ru/11-go/sentraeus/shared/response"
+	"gitlab.crja72.ru/11-go/sentraeus/shared/validate"
 )
 
 var (
@@ -21,6 +21,10 @@ var (
 	ErrInternal = NewHTTPError(http.StatusInternalServerError, "Internal server error", nil)
 	// ErrUnauthorized represents a 401 Unauthorized error.
 	ErrUnauthorized = NewHTTPError(http.StatusUnauthorized, "Unauthorized", nil)
+	// ErrForbidden represents a 403 Forbidden error.
+	ErrForbidden = NewHTTPError(http.StatusForbidden, "Forbidden", nil)
+	// ErrConflict represents a 409 Conflict error.
+	ErrConflict = NewHTTPError(http.StatusConflict, "Conflict", nil)
 )
 
 // HTTPError represents an HTTP error with a status code, message, and optional data.

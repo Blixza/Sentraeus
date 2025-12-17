@@ -1,4 +1,4 @@
-package http
+package httptransport
 
 import (
 	"context"
@@ -7,7 +7,7 @@ import (
 	"net/http"
 	"time"
 
-	"gitlab.crja72.ru/11-go/sentraeus/internal/middleware"
+	"gitlab.crja72.ru/11-go/sentraeus/auth-service/internal/middleware"
 	"gitlab.crja72.ru/11-go/sentraeus/shared/logger"
 	"go.uber.org/zap"
 )

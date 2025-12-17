@@ -12,11 +12,11 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/redis/go-redis/v9"
-	"gitlab.crja72.ru/11-go/sentraeus/internal/config"
-	"gitlab.crja72.ru/11-go/sentraeus/internal/db"
-	"gitlab.crja72.ru/11-go/sentraeus/internal/repository"
-	"gitlab.crja72.ru/11-go/sentraeus/internal/service"
-	"gitlab.crja72.ru/11-go/sentraeus/internal/transport/http"
+	"gitlab.crja72.ru/11-go/sentraeus/auth-service/internal/config"
+	"gitlab.crja72.ru/11-go/sentraeus/auth-service/internal/db"
+	"gitlab.crja72.ru/11-go/sentraeus/auth-service/internal/repository"
+	"gitlab.crja72.ru/11-go/sentraeus/auth-service/internal/service"
+	httptransport "gitlab.crja72.ru/11-go/sentraeus/auth-service/internal/transport/http"
 	"gitlab.crja72.ru/11-go/sentraeus/shared/logger"
 	"go.uber.org/zap"
 )
@@ -68,11 +68,11 @@ func Run() {
 
 	authService := service.NewAuthService(userService, cachedSessionService, cfg.PrivateJWTKey)
 
-	userHTTP := http.NewUserService(userService, cachedSessionService)
+	userHTTP := httptransport.NewUserService(userService, cachedSessionService)
 
-	authHTTP := http.NewAuthService(authService, cachedSessionService)
+	authHTTP := httptransport.NewAuthService(authService, cachedSessionService)
 
-	transport := http.NewServer([]http.Transport{
+	transport := httptransport.NewServer([]httptransport.Transport{
 		authHTTP,
 		userHTTP,
 	})
