@@ -87,17 +87,13 @@ func (r *PostgresProjectRepository) Create(ctx context.Context, createdBy uuid.U
 func (r *PostgresProjectRepository) Delete(ctx context.Context, projectID uuid.UUID) error {
 	query := `DELETE FROM projects WHERE id = $1`
 
-	_, err := r.db.Exec(ctx, query, projectID)
+	rows, err := r.db.Exec(ctx, query, projectID)
 	if err != nil {
-		var pgErr *pgconn.PgError
-
-		ok := errors.As(err, &pgErr)
-
-		if ok && pgErr.Code == "23503" {
-			return ErrProjectNotFound
-		}
-
 		return fmt.Errorf("failed to exec PostgresProjectRepository.Delete: %w", err)
+	}
+
+	if rows.RowsAffected() == 0 {
+		return ErrProjectNotFound
 	}
 
 	return nil
@@ -140,11 +136,7 @@ func (r *PostgresProjectRepository) FindByID(ctx context.Context, projectID uuid
 
 	err := r.db.QueryRow(ctx, query, projectID).Scan(&project.ID, &project.Name, &project.CreatedAt)
 	if err != nil {
-		var pgErr *pgconn.PgError
-
-		ok := errors.As(err, &pgErr)
-
-		if ok && pgErr.Code == "23503" {
+		if errors.Is(err, pgx.ErrNoRows) {
 			return model.Project{}, ErrProjectNotFound
 		}
 
@@ -201,13 +193,6 @@ func (r *PostgresProjectRepository) GetMember(
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return model.Member{}, ErrMemberNotFound
-		}
-
-		var pgErr *pgconn.PgError
-
-		ok := errors.As(err, &pgErr)
-		if ok && pgErr.Code == "23503" {
-			return model.Member{}, ErrProjectNotFound
 		}
 
 		return model.Member{}, fmt.Errorf("failed to exec PostgresProjectRepository.GetMember: %w", err)
