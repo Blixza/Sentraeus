@@ -1,19 +1,21 @@
-// Package http provides the HTTP transport layer for the authentication service.
-package http
+// Package httptransport provides the HTTP transport layer for the authentication service.
+package httptransport
 
 import (
 	"errors"
 	"net/http"
 
 	"github.com/go-playground/validator/v10"
-	"gitlab.crja72.ru/11-go/sentraeus/internal/middleware"
-	"gitlab.crja72.ru/11-go/sentraeus/internal/repository"
-	"gitlab.crja72.ru/11-go/sentraeus/internal/service"
-	"gitlab.crja72.ru/11-go/sentraeus/internal/validate"
+
+	"gitlab.crja72.ru/11-go/sentraeus/auth-service/internal/middleware"
+	"gitlab.crja72.ru/11-go/sentraeus/auth-service/internal/repository"
+	"gitlab.crja72.ru/11-go/sentraeus/auth-service/internal/service"
+
 	"gitlab.crja72.ru/11-go/sentraeus/shared/httperror"
 	"gitlab.crja72.ru/11-go/sentraeus/shared/httputil"
 	"gitlab.crja72.ru/11-go/sentraeus/shared/logger"
 	"gitlab.crja72.ru/11-go/sentraeus/shared/response"
+	"gitlab.crja72.ru/11-go/sentraeus/shared/validate"
 	"go.uber.org/zap"
 )
 
@@ -35,11 +37,16 @@ func NewAuthService(authService service.AuthService, sessionService service.Sess
 
 // RegisterRoutes registers the routes for the authentication service.
 func (s *AuthService) RegisterRoutes(router *http.ServeMux) {
-	router.HandleFunc("POST /auth/signup", httperror.HandleError(s.SignUp))
-	router.HandleFunc("POST /auth/login", httperror.HandleError(s.SignIn))
-	router.HandleFunc("POST /auth/refresh",
+	router.HandleFunc("POST /auth/signup/", httperror.HandleError(s.SignUp))
+	router.HandleFunc("POST /auth/login/", httperror.HandleError(s.SignIn))
+	router.HandleFunc("POST /auth/refresh/",
 		httperror.HandleError(
 			middleware.AuthCookie(s.sessionService)(s.RefreshJWT),
+		),
+	)
+	router.HandleFunc("POST /auth/bottoken/",
+		httperror.HandleError(
+			middleware.AuthCookie(s.sessionService)(s.GetBotToken),
 		),
 	)
 }
@@ -102,7 +109,7 @@ func (s *AuthService) SignUp(w http.ResponseWriter, r *http.Request) error {
 		Path:     "/",
 		HttpOnly: true,
 		Secure:   true,
-		SameSite: http.SameSiteLaxMode,
+		SameSite: http.SameSiteNoneMode,
 	})
 
 	err = httputil.WriteJSON(w, response.Created("User registered successfully", nil))
@@ -169,7 +176,7 @@ func (s *AuthService) SignIn(w http.ResponseWriter, r *http.Request) error {
 		Path:     "/",
 		HttpOnly: true,
 		Secure:   true,
-		SameSite: http.SameSiteLaxMode,
+		SameSite: http.SameSiteNoneMode,
 	})
 
 	err = httputil.WriteJSON(w, response.Ok("Ok", nil))
@@ -198,6 +205,32 @@ func (s *AuthService) RefreshJWT(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		log.Error("failed to refresh jwt", zap.Error(err), zap.Any("user_id", session.UserID))
 
+		return httperror.ErrInternal
+	}
+
+	err = httputil.WriteJSON(w, response.Ok("Ok", map[string]string{"token": token}))
+	if err != nil {
+		log.Error("failed to write json", zap.Error(err), zap.Any("user_id", session.UserID))
+
+		return httperror.ErrInternal
+	}
+
+	return nil
+}
+
+func (s *AuthService) GetBotToken(w http.ResponseWriter, r *http.Request) error {
+	ctx := r.Context()
+	log := logger.FromCtx(ctx)
+
+	session, ok := middleware.GetSessionFromCtx(r.Context())
+	if !ok {
+		return httperror.ErrUnauthorized
+	}
+
+	log.Debug("get bot token", zap.Any("user_id", session.UserID))
+
+	token, err := s.authService.GetBotToken(ctx, session.UserID)
+	if err != nil {
 		return httperror.ErrInternal
 	}
 

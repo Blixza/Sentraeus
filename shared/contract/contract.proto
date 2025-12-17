@@ -1,0 +1,44 @@
+syntax = "proto3";
+
+package project_monitoring;
+
+option go_package = "gitlab.crja72.ru/11-go/sentraeus/shared;contract";
+
+message ExistsUserInProjectRequest {
+    string user_id = 1;
+    string project_id = 2;
+}
+
+message ExistsUserInProjectResponse {
+    bool exists = 1;
+    string role = 2;
+}
+
+service ProjectMonitoringService {
+    rpc ExistsUserInProject(ExistsUserInProjectRequest) returns (ExistsUserInProjectResponse);
+}
+
+message ListServicesInProjectRequest {
+    string project_id = 1;
+}
+
+message Service {
+    string id = 1;
+    string project_id = 2;
+    string name = 3;
+    string url = 4;
+    string method = 5;
+    int32 expected_status = 6;
+    int32 interval = 7;
+    int32 retry_count = 8;
+    int32 timeout = 9;
+    bool active = 10;
+}
+
+message ListServicesInProjectResponse {
+    repeated Service services = 1;
+}
+
+service MonitoringService {
+    rpc ListServicesInProject(ListServicesInProjectRequest) returns (ListServicesInProjectResponse);
+}

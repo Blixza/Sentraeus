@@ -1,15 +1,15 @@
-package http
+package httptransport
 
 import (
 	"net/http"
 
-	"gitlab.crja72.ru/11-go/sentraeus/internal/middleware"
-	"gitlab.crja72.ru/11-go/sentraeus/internal/service"
-	"gitlab.crja72.ru/11-go/sentraeus/internal/validate"
+	"gitlab.crja72.ru/11-go/sentraeus/auth-service/internal/middleware"
+	"gitlab.crja72.ru/11-go/sentraeus/auth-service/internal/service"
 	"gitlab.crja72.ru/11-go/sentraeus/shared/httperror"
 	"gitlab.crja72.ru/11-go/sentraeus/shared/httputil"
 	"gitlab.crja72.ru/11-go/sentraeus/shared/logger"
 	"gitlab.crja72.ru/11-go/sentraeus/shared/response"
+	"gitlab.crja72.ru/11-go/sentraeus/shared/validate"
 	"go.uber.org/zap"
 )
 
@@ -31,7 +31,7 @@ func NewUserService(userService service.UserService, sessionService service.Sess
 
 // RegisterRoutes registers the routes for the user service.
 func (s *UserService) RegisterRoutes(router *http.ServeMux) {
-	router.HandleFunc("GET /users/me",
+	router.HandleFunc("GET /user/me/",
 		httperror.HandleError(middleware.AuthCookie(s.sessionService)(
 			s.GetCurrentUser,
 		)),

@@ -11,4 +11,7 @@ tasks:
     cmds:
       - go run cmd/app/main.go
     silent: true
+  lint:
+    cmds:
+      - golangci-lint run
     

@@ -8,7 +8,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/redis/go-redis/v9"
-	"gitlab.crja72.ru/11-go/sentraeus/internal/model"
+	"gitlab.crja72.ru/11-go/sentraeus/auth-service/internal/model"
 )
 
 const (

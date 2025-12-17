@@ -6,13 +6,13 @@ import (
 	"flag"
 
 	"github.com/golang-migrate/migrate/v4"
+	"gitlab.crja72.ru/11-go/sentraeus/auth-service/internal/config"
+	"gitlab.crja72.ru/11-go/sentraeus/auth-service/internal/db"
 	"go.uber.org/zap"
 
 	// Database and source drivers.
 	_ "github.com/golang-migrate/migrate/v4/database/pgx/v5"
 	_ "github.com/golang-migrate/migrate/v4/source/file"
-	"gitlab.crja72.ru/11-go/sentraeus/internal/config"
-	"gitlab.crja72.ru/11-go/sentraeus/internal/db"
 )
 
 const (

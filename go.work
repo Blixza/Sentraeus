@@ -1,7 +1,10 @@
-go 1.25.4
+go 1.25.5
 
 use (
 	./auth-service
+	./gateway
 	./monitoring-service
+	./project-service
 	./shared
+	./tg-bot-monitor
 )

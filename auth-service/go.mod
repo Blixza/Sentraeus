@@ -1,4 +1,4 @@
-module gitlab.crja72.ru/11-go/sentraeus
+module gitlab.crja72.ru/11-go/sentraeus/auth-service
 
 go 1.25.4
 
