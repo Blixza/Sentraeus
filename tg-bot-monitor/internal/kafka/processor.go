@@ -112,9 +112,11 @@ func (c *Consumer) searchAndNotifyUsers(ctx context.Context, rawMessage, parsedM
 	words := strings.Fields(rawMessage)
 
 	urlsFound := 0
+	
 	for _, word := range words {
 		if isURL(word) {
 			urlsFound++
+			
 			log.Info("🔍 Found URL in message", zap.String("url", word))
 			c.findAndNotifyUsers(ctx, word, parsedMessage)
 		}

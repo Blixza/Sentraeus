@@ -61,7 +61,7 @@ func (r *RedisRepository) GetServiceSubscribers(
 
 	members, err := r.client.SMembers(ctx, key).Result()
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("failed to get service subscribers: %w", err)
 	}
 
 	result := make([]int64, 0, len(members))
@@ -103,8 +103,12 @@ func (r *RedisRepository) RemoveServiceSubscriber(
 func (r *RedisRepository) SaveTokenMapping(ctx context.Context, token string, chatID int64) error {
 	key := fmt.Sprintf("token:%s", token)
 
-	// Сохраняем с TTL (например, 30 дней)
-	return r.client.Set(ctx, key, chatID, r.ttl).Err()
+	err := r.client.Set(ctx, key, chatID, r.ttl).Err()
+	if err != nil {
+		return fmt.Errorf("failed to save token mapping: %w", err)
+	}
+
+	return nil
 }
 
 func (r *RedisRepository) GetChatIDByToken(ctx context.Context, token string) (int64, error) {
@@ -126,6 +130,7 @@ func (r *RedisRepository) DeleteToken(ctx context.Context, token string) error {
 	return r.client.Del(ctx, key).Err()
 }
 
+// SaveUserServices saves the chat ID associated with a specific token.
 func (r *RedisRepository) SaveUserServices(ctx context.Context, chatID int64, services []string) error {
 	oldServices, _ := r.GetUserServices(ctx, chatID)
 
@@ -158,12 +163,13 @@ func (r *RedisRepository) SaveUserServices(ctx context.Context, chatID int64, se
 	return nil
 }
 
+// DeleteUserServices deletes the chat ID associated with a specific token.
 func (r *RedisRepository) DeleteUserServices(ctx context.Context, chatID int64) error {
 	key := fmt.Sprintf("user_services:%d", chatID)
 	return r.client.Del(ctx, key).Err()
 }
 
-// Дополнительный метод: получение всех токенов (для отладки)
+// GetAllTokens returns a map of tokens to their chat IDs
 func (r *RedisRepository) GetAllTokens(ctx context.Context) (map[string]int64, error) {
 	pattern := "token:*"
 
@@ -173,8 +179,10 @@ func (r *RedisRepository) GetAllTokens(ctx context.Context) (map[string]int64, e
 	}
 
 	result := make(map[string]int64)
+
 	for _, key := range keys {
 		token := key[len("token:"):]
+
 		chatID, err := r.client.Get(ctx, key).Int64()
 		if err == nil {
 			result[token] = chatID
@@ -184,7 +192,7 @@ func (r *RedisRepository) GetAllTokens(ctx context.Context) (map[string]int64, e
 	return result, nil
 }
 
-// Дополнительный метод: получение всех пользователей с сервисами
+// GetAllUsersWithServices returns a map of chat IDs to their subscribed services
 func (r *RedisRepository) GetAllUsersWithServices(ctx context.Context) (map[int64][]string, error) {
 	pattern := "user_services:*"
 
@@ -194,9 +202,10 @@ func (r *RedisRepository) GetAllUsersWithServices(ctx context.Context) (map[int6
 	}
 
 	result := make(map[int64][]string)
+
 	for _, key := range keys {
-		// Извлекаем chat_id из ключа
 		var chatID int64
+
 		_, err := fmt.Sscanf(key, "user_services:%d", &chatID)
 		if err != nil {
 			continue
@@ -211,16 +220,22 @@ func (r *RedisRepository) GetAllUsersWithServices(ctx context.Context) (map[int6
 	return result, nil
 }
 
+// Close closes Redis client
 func (r *RedisRepository) Close() error {
-	return r.client.Close()
+	err := r.client.Close()
+	if err != nil {
+		return fmt.Errorf("failed to close Redis client: %w", err)
+	}
+	return nil
 }
 
-// internal/repository/redis_repository.go
+// SaveUserIDMapping saves mapping between user ID and chat ID
 func (r *RedisRepository) SaveUserIDMapping(ctx context.Context, userID string, chatID int64) error {
 	key := fmt.Sprintf("user_id:%s", userID)
 	return r.client.Set(ctx, key, chatID, r.ttl).Err()
 }
 
+// GetChatIDByUserID returns chat ID by user ID
 func (r *RedisRepository) GetChatIDByUserID(ctx context.Context, userID int64) (int64, error) {
 	key := fmt.Sprintf("user_id:%d", userID)
 
@@ -235,6 +250,7 @@ func (r *RedisRepository) GetChatIDByUserID(ctx context.Context, userID int64) (
 	return val, nil
 }
 
+// NormalizeServiceKey normalizes service URL to be used as a Redis key
 func NormalizeServiceKey(raw string) string {
 	u, err := url.Parse(raw)
 	if err != nil {

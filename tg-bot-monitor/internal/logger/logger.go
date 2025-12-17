@@ -12,6 +12,7 @@ var globalLogger *zap.Logger
 
 func Init(environment string) *zap.Logger {
 	var log *zap.Logger
+	
 	var err error
 
 	if environment == "prod" {

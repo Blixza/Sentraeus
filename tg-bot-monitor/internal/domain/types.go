@@ -31,7 +31,7 @@ type KafkaMessage struct {
 	ServiceURL string    `json:"service_url"`
 	Message    string    `json:"message"`
 	Timestamp  time.Time `json:"timestamp"`
-	Metadata   Metadata  `json:"metadata,omitempty"`
+	Metadata   Metadata  `json:"metadata"`
 }
 
 type Metadata struct {

@@ -41,6 +41,7 @@ func (c *Consumer) Start(ctx context.Context) error {
 	if err != nil {
 		return fmt.Errorf("failed to create Kafka consumer: %w", err)
 	}
+
 	c.consumer = consumer
 
 	partitionConsumer, err := consumer.ConsumePartition(c.config.Topic, 0, sarama.OffsetNewest)
@@ -61,7 +62,10 @@ func (c *Consumer) Stop() error {
 	close(c.stopChan)
 
 	if c.consumer != nil {
-		return c.consumer.Close()
+		err := c.consumer.Close()
+		if err != nil {
+			return fmt.Errorf("failed to close Kafka consumer: %w", err)
+		}
 	}
 
 	return nil

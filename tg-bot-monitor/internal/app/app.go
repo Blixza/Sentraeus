@@ -3,6 +3,7 @@ package app
 
 import (
 	"context"
+	"fmt"
 	"sync"
 	"time"
 
@@ -24,20 +25,18 @@ type Application struct {
 }
 
 func New(cfg *config.Config) (*Application, error) {
-	// Redis репозиторий (TTL 30 дней)
 	redisRepo, err := repository_redis.NewRedisRepository(
 		context.Background(),
 		cfg.RedisConfig.RedisURL,
-		30*24*time.Hour, // 30 дней
+		30*24*time.Hour,
 	)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("failed to create redis repository: %w", err)
 	}
 
-	// Создаем бота только с Redis
 	tgBot, err := bot.New(context.Background(), cfg.TelegramToken, redisRepo)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("failed to create bot: %w", err)
 	}
 
 	kafkaConsumer := kafka.NewConsumer(*cfg, cfg.KafkaConfig.Brokers, cfg.KafkaConfig.Topic, tgBot)
@@ -56,6 +55,7 @@ func (a *Application) Start(ctx context.Context) error {
 	log.Info("Starting application...")
 
 	a.wg.Add(1)
+	
 	go func() {
 		defer a.wg.Done()
 		if err := a.kafka.Start(ctx); err != nil {
@@ -64,6 +64,7 @@ func (a *Application) Start(ctx context.Context) error {
 	}()
 
 	a.wg.Add(1)
+	
 	go func() {
 		defer a.wg.Done()
 		if err := a.bot.Start(ctx); err != nil {

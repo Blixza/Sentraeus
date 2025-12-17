@@ -163,9 +163,11 @@ func (b *Bot) handleToken(ctx context.Context, chatID int64, token string) {
 
 	if len(services) > 0 {
 		response.WriteString("*Ваши сервисы:*\n")
+
 		for i, service := range services {
 			fmt.Fprintf(&response, "%d. `%s`\n", i+1, service.URL)
 		}
+
 		response.WriteString("\nТеперь я буду отслеживать эти сервисы.")
 	} else {
 		response.WriteString("У вас пока нет сервисов для мониторинга.")
@@ -211,6 +213,7 @@ func (b *Bot) validateJWTToken(ctx context.Context, tokenString string) (jwt.Map
 				break
 			}
 		}
+
 		if !found {
 			return nil, fmt.Errorf("audience 'bot' not found in: %v", aud)
 		}
@@ -357,7 +360,7 @@ func (b *Bot) getServicesForProject(ctx context.Context, client *http.Client, ba
 
 	url := fmt.Sprintf("%s/%s", baseURL, projectID.String())
 
-	req, err := http.NewRequestWithContext(ctx, "GET", url, nil)
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
 	if err != nil {
 		return nil, fmt.Errorf("failed to create request for project %d: %w", projectID, err)
 	}
@@ -403,7 +406,7 @@ type ProjectResponse struct {
 func (b *Bot) getProjects(ctx context.Context, client *http.Client, url, token string) (ProjectResponse, error) {
 	log := logger.LoggerFromContext(ctx)
 
-	req, err := http.NewRequestWithContext(ctx, "GET", url, nil)
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
 	if err != nil {
 		return ProjectResponse{}, fmt.Errorf("failed to create request: %w", err)
 	}
