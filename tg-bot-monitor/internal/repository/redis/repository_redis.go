@@ -2,8 +2,10 @@ package repository_redis
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
+	"net/url"
+	"strconv"
+	"strings"
 	"time"
 
 	"github.com/go-redis/redis/v8"
@@ -33,6 +35,71 @@ func NewRedisRepository(ctx context.Context, redisURL string, ttl time.Duration)
 	}, nil
 }
 
+func (r *RedisRepository) AddUserService(
+	ctx context.Context,
+	chatID int64,
+	service string,
+) error {
+	key := fmt.Sprintf("user:%d:services", chatID)
+	return r.client.SAdd(ctx, key, service).Err()
+}
+
+func (r *RedisRepository) AddServiceSubscriber(
+	ctx context.Context,
+	service string,
+	chatID int64,
+) error {
+	key := fmt.Sprintf("service:%s:users", service)
+	return r.client.SAdd(ctx, key, chatID).Err()
+}
+
+func (r *RedisRepository) GetServiceSubscribers(
+	ctx context.Context,
+	service string,
+) ([]int64, error) {
+	key := fmt.Sprintf("service:%s:users", service)
+
+	members, err := r.client.SMembers(ctx, key).Result()
+	if err != nil {
+		return nil, err
+	}
+
+	result := make([]int64, 0, len(members))
+	for _, m := range members {
+		id, err := strconv.ParseInt(m, 10, 64)
+		if err == nil {
+			result = append(result, id)
+		}
+	}
+
+	return result, nil
+}
+
+func (r *RedisRepository) GetUserServices(
+	ctx context.Context,
+	chatID int64,
+) ([]string, error) {
+	key := fmt.Sprintf("user:%d:services", chatID)
+	return r.client.SMembers(ctx, key).Result()
+}
+
+func (r *RedisRepository) ClearUserServices(
+	ctx context.Context,
+	chatID int64,
+) error {
+	key := fmt.Sprintf("user:%d:services", chatID)
+	return r.client.Del(ctx, key).Err()
+}
+
+func (r *RedisRepository) RemoveServiceSubscriber(
+	ctx context.Context,
+	service string,
+	chatID int64,
+) error {
+	key := fmt.Sprintf("service:%s:users", service)
+	return r.client.SRem(ctx, key, chatID).Err()
+}
+
 func (r *RedisRepository) SaveTokenMapping(ctx context.Context, token string, chatID int64) error {
 	key := fmt.Sprintf("token:%s", token)
 
@@ -60,34 +127,35 @@ func (r *RedisRepository) DeleteToken(ctx context.Context, token string) error {
 }
 
 func (r *RedisRepository) SaveUserServices(ctx context.Context, chatID int64, services []string) error {
-	key := fmt.Sprintf("user_services:%d", chatID)
+	oldServices, _ := r.GetUserServices(ctx, chatID)
 
-	data, err := json.Marshal(services)
-	if err != nil {
-		return fmt.Errorf("failed to marshal services: %w", err)
-	}
-
-	// Сохраняем список сервисов пользователя с тем же TTL
-	return r.client.Set(ctx, key, data, r.ttl).Err()
-}
-
-func (r *RedisRepository) GetUserServices(ctx context.Context, chatID int64) ([]string, error) {
-	key := fmt.Sprintf("user_services:%d", chatID)
-
-	val, err := r.client.Get(ctx, key).Bytes()
-	if err != nil {
-		if err == redis.Nil {
-			return []string{}, nil
+	for _, svc := range oldServices {
+		err := r.RemoveServiceSubscriber(ctx, svc, chatID)
+		if err != nil {
+			return fmt.Errorf("failed to remove service subscriber: %w", err)
 		}
-		return nil, fmt.Errorf("failed to get user services: %w", err)
 	}
 
-	var services []string
-	if err := json.Unmarshal(val, &services); err != nil {
-		return nil, fmt.Errorf("failed to unmarshal services: %w", err)
+	err := r.ClearUserServices(ctx, chatID)
+	if err != nil {
+		return fmt.Errorf("failed to clear user services: %w", err)
 	}
 
-	return services, nil
+	for _, service := range services {
+		key := NormalizeServiceKey(service)
+
+		err := r.AddUserService(ctx, chatID, key)
+		if err != nil {
+			return fmt.Errorf("failed to add user service: %w", err)
+		}
+
+		err = r.AddServiceSubscriber(ctx, key, chatID)
+		if err != nil {
+			return fmt.Errorf("failed to add service subscriber: %w", err)
+		}
+	}
+
+	return nil
 }
 
 func (r *RedisRepository) DeleteUserServices(ctx context.Context, chatID int64) error {
@@ -148,8 +216,8 @@ func (r *RedisRepository) Close() error {
 }
 
 // internal/repository/redis_repository.go
-func (r *RedisRepository) SaveUserIDMapping(ctx context.Context, userID, chatID int64) error {
-	key := fmt.Sprintf("user_id:%d", userID)
+func (r *RedisRepository) SaveUserIDMapping(ctx context.Context, userID string, chatID int64) error {
+	key := fmt.Sprintf("user_id:%s", userID)
 	return r.client.Set(ctx, key, chatID, r.ttl).Err()
 }
 
@@ -165,4 +233,15 @@ func (r *RedisRepository) GetChatIDByUserID(ctx context.Context, userID int64) (
 	}
 
 	return val, nil
+}
+
+func NormalizeServiceKey(raw string) string {
+	u, err := url.Parse(raw)
+	if err != nil {
+		return strings.ToLower(strings.TrimRight(raw, "/"))
+	}
+
+	return strings.ToLower(
+		strings.TrimRight(u.Host+u.Path, "/"),
+	)
 }

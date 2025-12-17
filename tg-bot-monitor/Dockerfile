@@ -1,8 +1,10 @@
-FROM golang:1.25-alpine AS builder
+FROM golang:alpine AS builder
 
 WORKDIR /app
 
 RUN apk add --no-cache git gcc musl-dev
+
+RUN go env -w GOEXPERIMENT=jsonv2
 
 COPY go.mod go.sum ./
 RUN go mod download

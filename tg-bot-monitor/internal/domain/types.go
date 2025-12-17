@@ -20,7 +20,7 @@ type Project struct {
 }
 
 type Service struct {
-	ID        int64
+	ID        uuid.UUID
 	ChatID    int64
 	Name      string
 	URL       string

@@ -27,13 +27,13 @@ func (r *PostgresRepository) GetUserServices(ctx context.Context, chatID int64) 
 	// Заглушка
 	return []*domain.Service{
 		{
-			ID:        1,
+			ID:        uuid.New(),
 			ChatID:    chatID,
 			URL:       "https://api.example.com/service1",
 			CreatedAt: time.Now().Add(-2 * time.Hour),
 		},
 		{
-			ID:        2,
+			ID:        uuid.New(),
 			ChatID:    chatID,
 			URL:       "https://monitoring.test.com/api",
 			CreatedAt: time.Now().Add(-1 * time.Hour),
@@ -162,7 +162,7 @@ func (r *PostgresRepository) getServicesForProject(ctx context.Context, client *
 	services := make([]*domain.Service, 0, len(apiServices))
 	for _, apiService := range apiServices {
 		service := &domain.Service{
-			ID:        int64(apiService.ID),
+			ID:        uuid.New(),
 			Name:      apiService.Name,
 			URL:       apiService.URL,
 			ChatID:    apiService.ChatID,

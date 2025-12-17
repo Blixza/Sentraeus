@@ -7,7 +7,6 @@ import (
 	"sync"
 	"time"
 
-	"tg-bot-monitor/internal/domain"
 	"tg-bot-monitor/internal/logger"
 	repository_redis "tg-bot-monitor/internal/repository/redis"
 	"tg-bot-monitor/pkg/utils"
@@ -53,32 +52,14 @@ func New(ctx context.Context, token string, redisRepo *repository_redis.RedisRep
 }
 
 func (b *Bot) FindUsersByService(ctx context.Context, serviceURL string) ([]int64, error) {
-	log := logger.LoggerFromContext(ctx)
+	key := repository_redis.NormalizeServiceKey(serviceURL)
 
-	log.Debug("searching for users with service",
-		zap.String("service_url", serviceURL),
-	)
-
-	b.mu.RLock()
-	defer b.mu.RUnlock()
-
-	var foundUsers []int64
-	for chatID, services := range b.userCaches {
-		for _, service := range services {
-			if strings.EqualFold(service, serviceURL) {
-				foundUsers = append(foundUsers, chatID)
-				break
-			}
-		}
+	chatIDs, err := b.redisRepo.GetServiceSubscribers(ctx, key)
+	if err != nil {
+		return nil, fmt.Errorf("failed to get service subscribers: %w", err)
 	}
 
-	log.Info("found users for service",
-		zap.String("service_url", serviceURL),
-		zap.Int("user_count", len(foundUsers)),
-		zap.Any("user_ids", foundUsers),
-	)
-
-	return foundUsers, nil
+	return chatIDs, nil
 }
 
 // Метод для получения chat_id по токену из Redis
@@ -281,7 +262,7 @@ func (b *Bot) GetUserServices(chatID int64) []string {
 	return []string{}
 }
 
-func (b *Bot) UpdateUserCache(chatID int64, services []*domain.Service) {
+func (b *Bot) UpdateUserCache(chatID int64, services []Service) {
 	b.mu.Lock()
 	defer b.mu.Unlock()
 

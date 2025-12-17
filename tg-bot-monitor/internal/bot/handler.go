@@ -2,7 +2,7 @@ package bot
 
 import (
 	"context"
-	"encoding/json"
+	"encoding/json/v2"
 	"fmt"
 	"io"
 	"net/http"
@@ -89,7 +89,7 @@ func (b *Bot) handleToken(ctx context.Context, chatID int64, token string) {
 	}
 
 	// Извлекаем user_id из claims
-	userID, ok := claims["user_id"].(float64)
+	userID, ok := claims["user_id"].(string)
 	if !ok {
 		log.Error("user_id not found in JWT claims",
 			zap.Int64("chat_id", chatID),
@@ -101,7 +101,7 @@ func (b *Bot) handleToken(ctx context.Context, chatID int64, token string) {
 
 	log.Info("valid JWT token received",
 		zap.Int64("chat_id", chatID),
-		zap.Float64("user_id", userID),
+		zap.String("user_id", userID),
 		zap.Any("claims", claims),
 	)
 
@@ -118,7 +118,7 @@ func (b *Bot) handleToken(ctx context.Context, chatID int64, token string) {
 	}
 
 	// Сохраняем связь user_id -> chat_id тоже
-	if err := b.redisRepo.SaveUserIDMapping(ctx, int64(userID), chatID); err != nil {
+	if err := b.redisRepo.SaveUserIDMapping(ctx, userID, chatID); err != nil {
 		log.Warn("failed to save user_id mapping in Redis",
 			zap.Int64("chat_id", chatID),
 			zap.Error(err),
@@ -147,32 +147,31 @@ func (b *Bot) handleToken(ctx context.Context, chatID int64, token string) {
 
 	log.Info("user data saved",
 		zap.Int64("chat_id", chatID),
-		zap.Int64("user_id", int64(userID)),
+		zap.String("user_id", userID),
 		zap.Int("services_count", len(services)),
 	)
 
 	// Отправляем ответ пользователю
-	response := fmt.Sprintf(
-		"✅ *Токен успешно сохранен!*\n\n"+
-			"👤 User ID: `%d`\n"+
-			"📱 Chat ID: `%d`\n"+
-			"📊 Сервисов: *%d*\n\n",
-		int64(userID),
+	var response strings.Builder
+	fmt.Fprintf(&response, "✅ *Токен успешно сохранен!*\n\n"+
+		"👤 User ID: `%s`\n"+
+		"📱 Chat ID: `%d`\n"+
+		"📊 Сервисов: *%d*\n\n",
+		userID,
 		chatID,
-		len(services),
-	)
+		len(services))
 
 	if len(services) > 0 {
-		response += "*Ваши сервисы:*\n"
+		response.WriteString("*Ваши сервисы:*\n")
 		for i, service := range services {
-			response += fmt.Sprintf("%d. `%s`\n", i+1, service.URL)
+			fmt.Fprintf(&response, "%d. `%s`\n", i+1, service.URL)
 		}
-		response += "\nТеперь я буду отслеживать эти сервисы."
+		response.WriteString("\nТеперь я буду отслеживать эти сервисы.")
 	} else {
-		response += "У вас пока нет сервисов для мониторинга."
+		response.WriteString("У вас пока нет сервисов для мониторинга.")
 	}
 
-	b.sendMessage(ctx, chatID, response)
+	b.sendMessage(ctx, chatID, response.String())
 }
 
 // Метод для валидации JWT токена
@@ -252,7 +251,7 @@ func (b *Bot) validateJWTToken(ctx context.Context, tokenString string) (jwt.Map
 	}
 
 	// Проверяем наличие user_id
-	if _, ok := claims["user_id"]; !ok {
+	if _, ok := claims["user_id"].(string); !ok {
 		return nil, fmt.Errorf("user_id claim is missing")
 	}
 
@@ -271,7 +270,7 @@ func (b *Bot) extractTokenSignature(token string) string {
 	return fmt.Sprintf("%x", token)[:32]
 }
 
-func (b *Bot) getUserServices(ctx context.Context, token string) []*domain.Service {
+func (b *Bot) getUserServices(ctx context.Context, token string) []Service {
 	log := logger.LoggerFromContext(ctx)
 
 	// Извлекаем claims для получения user_id
@@ -283,31 +282,31 @@ func (b *Bot) getUserServices(ctx context.Context, token string) []*domain.Servi
 		return nil
 	}
 
-	userID, ok := claims["user_id"].(float64)
+	userID, ok := claims["user_id"].(string)
 	if !ok {
 		log.Error("user_id not found in token claims")
 		return nil
 	}
 
 	// Используем user_id для получения сервисов
-	services, err := b.getServices(ctx, "http://projectservice:8080", "http://projectservice:8080", token)
+	services, err := b.getServices(ctx, "http://projectservice:8080/project/", "http://projectservice:8080/project/", token)
 	if err != nil {
 		log.Error("failed to load user services",
-			zap.Int64("user_id", int64(userID)),
+			zap.String("user_id", userID),
 			zap.Error(err),
 		)
 		return nil
 	}
 
 	log.Info("loaded user services",
-		zap.Int64("user_id", int64(userID)),
+		zap.String("user_id", userID),
 		zap.Int("services_count", len(services)),
 	)
 
 	return services
 }
 
-func (b *Bot) getServices(ctx context.Context, urlProjects, urlServices, token string) ([]*domain.Service, error) {
+func (b *Bot) getServices(ctx context.Context, urlProjects, urlServices, token string) ([]Service, error) {
 	log := logger.LoggerFromContext(ctx)
 	log.Info("Getting all services from projects")
 
@@ -320,12 +319,11 @@ func (b *Bot) getServices(ctx context.Context, urlProjects, urlServices, token s
 		return nil, fmt.Errorf("failed to get projects: %w", err)
 	}
 
-	allServices := make([]*domain.Service, 0)
+	allServices := make([]Service, 0)
 
-	for _, project := range projects {
+	for _, project := range projects.Data {
 		services, err := b.getServicesForProject(ctx, client, urlServices, token, project.ID)
 		if err != nil {
-
 			continue
 		}
 
@@ -335,10 +333,29 @@ func (b *Bot) getServices(ctx context.Context, urlProjects, urlServices, token s
 	return allServices, nil
 }
 
-func (b *Bot) getServicesForProject(ctx context.Context, client *http.Client, baseURL, token string, projectID uuid.UUID) ([]*domain.Service, error) {
+type Service struct {
+	ID         uuid.UUID `json:"id"`
+	ProjectID  uuid.UUID `json:"projectId"`
+	Name       string    `json:"name"`
+	URL        string    `json:"url"`
+	Method     string    `json:"method"`
+	Status     int       `json:"status"`
+	Interval   int       `json:"interval"`
+	RetryCount int       `json:"retryCount"`
+	Timeout    int       `json:"timeout"`
+}
+
+type ServicesResponse struct {
+	Status  int       `json:"status"`
+	Success bool      `json:"success"`
+	Message string    `json:"message"`
+	Data    []Service `json:"data"`
+}
+
+func (b *Bot) getServicesForProject(ctx context.Context, client *http.Client, baseURL, token string, projectID uuid.UUID) ([]Service, error) {
 	log := logger.LoggerFromContext(ctx)
 
-	url := fmt.Sprintf("%s/project_id=%d", baseURL, projectID)
+	url := fmt.Sprintf("%s/%s", baseURL, projectID.String())
 
 	req, err := http.NewRequestWithContext(ctx, "GET", url, nil)
 	if err != nil {
@@ -357,56 +374,38 @@ func (b *Bot) getServicesForProject(ctx context.Context, client *http.Client, ba
 
 	if resp.StatusCode != http.StatusOK {
 		if resp.StatusCode == http.StatusNotFound {
-			return []*domain.Service{}, nil
+			return []Service{}, nil
 		}
 
 		body, _ := io.ReadAll(resp.Body)
 		return nil, fmt.Errorf("unexpected status code %d for project %d: %s", resp.StatusCode, projectID, string(body))
 	}
 
-	body, err := io.ReadAll(resp.Body)
-	if err != nil {
-		return nil, fmt.Errorf("failed to read response body for project %d: %w", projectID, err)
-	}
+	var apiServices ServicesResponse
 
-	var apiServices []struct {
-		ID        int       `json:"id"`
-		ProjectID int       `json:"project_id"`
-		Name      string    `json:"name"`
-		URL       string    `json:"url"`
-		ChatID    int64     `json:"chat_id"`
-		CreatedAt time.Time `json:"created_at"`
-	}
-
-	if err := json.Unmarshal(body, &apiServices); err != nil {
+	if err := json.UnmarshalRead(resp.Body, &apiServices); err != nil {
 		log.Error("Failed to parse services JSON",
 			zap.String("project_id", projectID.String()),
-			zap.String("response_body", string(body)),
 			zap.Error(err))
 		return nil, fmt.Errorf("failed to parse services JSON for project %d: %w", projectID, err)
 	}
 
-	services := make([]*domain.Service, 0, len(apiServices))
-	for _, apiService := range apiServices {
-		service := &domain.Service{
-			ID:        int64(apiService.ID),
-			Name:      apiService.Name,
-			URL:       apiService.URL,
-			ChatID:    apiService.ChatID,
-			CreatedAt: apiService.CreatedAt,
-		}
-		services = append(services, service)
-	}
-
-	return services, nil
+	return apiServices.Data, nil
 }
 
-func (b *Bot) getProjects(ctx context.Context, client *http.Client, url, token string) ([]domain.Project, error) {
+type ProjectResponse struct {
+	Status  int              `json:"status"`
+	Success bool             `json:"success"`
+	Message string           `json:"message"`
+	Data    []domain.Project `json:"data"`
+}
+
+func (b *Bot) getProjects(ctx context.Context, client *http.Client, url, token string) (ProjectResponse, error) {
 	log := logger.LoggerFromContext(ctx)
 
 	req, err := http.NewRequestWithContext(ctx, "GET", url, nil)
 	if err != nil {
-		return nil, fmt.Errorf("failed to create request: %w", err)
+		return ProjectResponse{}, fmt.Errorf("failed to create request: %w", err)
 	}
 
 	req.Header.Set("Authorization", "Bearer "+token)
@@ -415,26 +414,21 @@ func (b *Bot) getProjects(ctx context.Context, client *http.Client, url, token s
 
 	resp, err := client.Do(req)
 	if err != nil {
-		return nil, fmt.Errorf("failed to execute request: %w", err)
+		return ProjectResponse{}, fmt.Errorf("failed to execute request: %w", err)
 	}
 	defer resp.Body.Close()
 
 	if resp.StatusCode != http.StatusOK {
 		body, _ := io.ReadAll(resp.Body)
-		return nil, fmt.Errorf("unexpected status code %d: %s", resp.StatusCode, string(body))
+		return ProjectResponse{}, fmt.Errorf("unexpected status code %d: %s", resp.StatusCode, string(body))
 	}
 
-	body, err := io.ReadAll(resp.Body)
-	if err != nil {
-		return nil, fmt.Errorf("failed to read response body: %w", err)
-	}
-
-	var projects []domain.Project
-	if err := json.Unmarshal(body, &projects); err != nil {
+	var projects ProjectResponse
+	if err := json.UnmarshalRead(resp.Body, &projects); err != nil {
 		log.Error("Failed to parse services JSON",
-			zap.String("response_body", string(body)),
-			zap.Error(err))
-		return nil, fmt.Errorf("failed to parse projects JSON: %w", err)
+			zap.Error(err),
+		)
+		return ProjectResponse{}, fmt.Errorf("failed to parse projects JSON: %w", err)
 	}
 
 	return projects, nil
